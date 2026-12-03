@@ -103,6 +103,7 @@ Si el club decide cortar después de la fase 1, el orden ya permite entregar las
 
 - **Paso 0 (2 dic 2026):** instalados Python 3.12.10, GitHub CLI e Inno Setup 6; `.venv` con PySide6 6.12, openpyxl, pytest y PyInstaller. Pendiente: `gh auth login` (para publicar Releases).
 - **Día 1 (2 dic 2026):** estructura del proyecto, esquema completo de la base (migración 1) con candados (triggers) para que pagos, cargos y aplicaciones no se borren ni se editen, migraciones con transacción, utilidades de dinero en centavos y porcentajes, `CLAUDE.md`. 70 pruebas pasan y Pyright sin errores. Pendiente del día 1: la reunión con el club.
+- **Día 2 (3 dic 2026):** usuarios con contraseña (scrypt), roles administrador/cajero, primer administrador al abrir por primera vez, login, cerrar sesión y cambiar contraseña; siempre queda al menos un administrador activo. Ajustes (solo administradores): nombre del club, día de vencimiento, días de aviso, logo, categorías y cuotas (sin años encimados), tabla de descuento por hermanos ("N o más") y conceptos de cobro. Todo cambio queda en la bitácora. Ventana principal con barra lateral en azul marino y dorado. `herramientas/capturas.py` genera capturas de cada pantalla. 139 pruebas pasan y Pyright sin errores.
 
 ## Pruebas y criterios de aceptación
 

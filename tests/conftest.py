@@ -51,3 +51,10 @@ def datos(con: sqlite3.Connection) -> dict[str, int]:
         "INSERT INTO aplicaciones (pago_id, cargo_id, monto) VALUES (?,?,30000)",
         (ids["pago"], ids["cargo"])).lastrowid or 0
     return ids
+
+
+@pytest.fixture(autouse=True)
+def scrypt_rapido(monkeypatch):
+    """En pruebas el hash de contraseñas usa menos memoria y tiempo (el real no cambia)."""
+    from nido_aguila.servicios import usuarios
+    monkeypatch.setattr(usuarios, "_SCRYPT", {"n": 2**8, "r": 8, "p": 1})

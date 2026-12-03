@@ -23,6 +23,17 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 > [!NOTE]
 > El sistema se está construyendo de cero. El alcance, el calendario y el avance diario están en **[PLAN.md](PLAN.md)**.
 
+<table>
+<tr>
+<td width="34%"><img src="docs/capturas/login.png" alt="Inicio de sesión"></td>
+<td><img src="docs/capturas/ajustes.png" alt="Ajustes: categorías y cuotas"></td>
+</tr>
+<tr>
+<td align="center"><sub>Inicio de sesión por usuario</sub></td>
+<td align="center"><sub>Ajustes: categorías y cuotas</sub></td>
+</tr>
+</table>
+
 ## Qué incluye
 
 | | Parte | Qué hace | Estado |
@@ -78,6 +89,8 @@ nido_aguila/
 ├── ui/                pantallas en PySide6
 └── recursos/          logo e íconos
 tests/                 pruebas con pytest
+herramientas/          capturas de pantalla con datos de prueba
+docs/capturas/         imágenes del README
 PLAN.md                alcance, decisiones, calendario y avance
 ```
 

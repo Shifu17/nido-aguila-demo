@@ -8,13 +8,15 @@ Programa de escritorio para Windows (Python 3.12 + PySide6 + SQLite) que se entr
 .venv/Scripts/python -m pytest          # pruebas (sin abrir ventanas)
 pyright                                  # tipos (lee [tool.pyright] de pyproject.toml)
 .venv/Scripts/python -m nido_aguila      # abrir el programa
+.venv/Scripts/python herramientas/capturas.py <carpeta>   # capturas PNG de cada pantalla con datos de prueba
 ```
 
 ## Estructura
 
 - `nido_aguila/datos/`: `conexion.py` (ruta de datos, `abrir()`, `transaccion()`) y `migraciones.py`.
 - `nido_aguila/servicios/`: toda la lógica, **sin importar Qt**. Aquí van las reglas de dinero.
-- `nido_aguila/ui/`: pantallas PySide6; solo muestran datos y llaman a servicios.
+- `nido_aguila/ui/`: pantallas PySide6; solo muestran datos y llaman a servicios. `estilos.py` tiene la paleta (marino `#13294b`, dorado `#e8a823`) y el QSS; `comun.py` los diálogos `Formulario`, `CampoDinero` y helpers de tablas.
+- Servicios: cada función que cambia datos recibe la `Sesion` (`por`), valida, usa `transaccion()` y registra en `bitacora`. Los errores para el usuario son `ErrorUsuario` / `ErrorPermiso` (`servicios/errores.py`).
 - `tests/`: pytest. `conftest.py` aísla los datos con `NIDO_CARPETA` y da las fixtures `con` y `datos`.
 
 ## Reglas que no se rompen
@@ -27,4 +29,5 @@ pyright                                  # tipos (lee [tool.pyright] de pyprojec
 - **Ficha médica**: dato sensible de menores (LFPDPPP). Solo la ven administradores y cada consulta va a `bitacora`.
 - Las reglas de descuento (hermanos: del 2.º hijo en adelante, paga completo el de cuota más alta; beca + hermanos: se aplica solo el mayor) se guardan en el cargo al generarlo.
 - Textos de la interfaz y mensajes de error en español, pensados para el personal del club.
-- Toda regla de dinero nueva lleva su prueba en `tests/`.
+- Toda regla de dinero nueva lleva su prueba en `tests/`. Las pruebas de interfaz parchean los avisos modales (ver `tests/test_ui.py`).
+- Después de cambiar una pantalla, genera capturas y revísalas antes de darla por terminada.
