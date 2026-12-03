@@ -1,0 +1,138 @@
+# Plan — Sistema de Gestión Club Nido Águila (versión nueva, desde cero)
+
+Basado en la cotización del 24 de noviembre de 2026: 12 partes, **$4,500 MXN**, entrega en **3 semanas**, pagos 40% / 30% / 30%.
+La demo anterior quedó guardada en la etiqueta de git `demo-final` (se puede consultar con `git show demo-final:app/db.py`).
+
+## Decisiones tomadas
+
+| Tema | Decisión |
+| --- | --- |
+| Tecnología | Python 3.12 + PySide6 (Qt Widgets) + SQLite local |
+| Repositorio | El mismo repo de la demo, **público**: [`Shifu17/nido-aguila-demo`](https://github.com/Shifu17/nido-aguila-demo). Los instaladores y las actualizaciones salen de sus Releases |
+| Alcance | Las 12 partes ($4,500) |
+| Usuarios | Usuario y contraseña con roles **Administrador** y **Cajero**. El recibo y el corte muestran quién cobró |
+| Vencimiento | Día fijo de cada mes, configurable en Ajustes. Recordatorio X días antes (configurable) |
+| Abonos | Sí. Un cargo puede pagarse en partes y el recibo muestra el saldo pendiente |
+| Descuento por hermanos | Tabla configurable por número de hermanos activos (2 → X%, 3 → Y%, 4+ → Z%…). Se aplica **del 2.º hijo en adelante**; el que paga completo es el de **cuota más alta** (empate: el mayor de edad) |
+| Becas | Porcentaje por jugador (50%, 100%…), con motivo y vigencia |
+| Beca + hermanos | Se aplica **solo el descuento mayor**, nunca se suman |
+| Recibo | Hoja carta con **dos recibos iguales**: "Original — Tutor" y "Copia — Administración". El PDF es igual |
+| Conceptos de cobro | Mensualidad, inscripción anual, uniforme y cargos extra, y otros conceptos configurables (torneos, viajes…) |
+| Ficha médica | Básica (tipo de sangre, alergias, padecimientos, medicamentos, seguro/servicio médico, notas) + **certificado médico** con fecha de vencimiento y aviso. Solo la ven los administradores |
+| Parte 11 | El club no lleva Excel: se cambia por **captura de saldos iniciales** (qué meses de 2026 ya pagó cada jugador). Mismo precio |
+| Respaldo | Diario automático en carpeta local (se guardan 30) + copia a USB cuando está conectada; aviso si lleva varios días sin USB |
+| Actualizaciones | Al abrir revisa GitHub Releases; si hay versión nueva **pregunta** y, antes de instalar, hace un respaldo |
+
+**Supuestos (se pueden cambiar):** número de jugador automático y editable; el respaldo y el aviso de privacidad se generan en PDF; la credencial con QR, la asistencia y el resto de opcionales quedan fuera.
+
+## Paso 0 — Preparar la PC (antes de la semana 1)
+
+En esta computadora **no están instalados** Python, `gh` ni Inno Setup.
+
+1. Instalar **Python 3.12** (python.org, marcando "Add to PATH").
+2. Instalar **GitHub CLI** (`winget install GitHub.cli`) y hacer `gh auth login`.
+3. Instalar **Inno Setup 6** (para el instalador de la parte 12).
+4. Configurar git: `git config --global user.name` y `user.email`.
+5. ~~Crear repos nuevos~~: se usa el repo de la demo (decisión del 2 dic 2026).
+6. Pedir al club (cotización, condiciones): categorías, cuotas, día de vencimiento, tabla de descuentos por hermanos, conceptos y precios, y logo. Si llegan tarde, la entrega se recorre.
+
+## Arquitectura
+
+```
+nido_aguila/
+  main.py                 arranque, login, revisión de actualizaciones
+  datos/
+    conexion.py           SQLite, PRAGMA foreign_keys, transacciones
+    migraciones.py        lista ordenada de migraciones (versión en PRAGMA user_version)
+  servicios/              toda la lógica, sin Qt (se prueba con pytest)
+    usuarios.py           contraseñas con hashlib.scrypt, roles, bitácora
+    jugadores.py          tutores, hijos, categorías por año, bajas/reingresos, ficha médica
+    cargos.py             genera mensualidades, aplica becas y descuento por hermanos
+    cobros.py             cobro con abonos, folio consecutivo, cancelación
+    reportes.py           ingresos, morosos, becados, altas/bajas, corte de caja
+    uniformes.py, inventario.py, avisos.py, respaldo.py, actualizador.py
+  ui/                     pantallas PySide6 (solo llaman a servicios)
+  recibos/                HTML del recibo doble → impresión y PDF
+  recursos/               logo, íconos, aviso de privacidad
+tests/                    pytest: servicios + pruebas de interfaz sin ventana
+instalador/               NidoAguila.spec (PyInstaller) + nido_aguila.iss (Inno Setup)
+```
+
+Reglas de diseño (cambios respecto a la demo):
+
+- **Dinero en centavos (INTEGER)**, nunca `REAL`, para que el corte cuadre al centavo.
+- **Cargos y pagos separados**: `cargos` (lo que se debe: mensualidad de un mes, inscripción, uniforme…) y `pagos` + `aplicaciones` (cuánto de cada pago se aplicó a cada cargo). Así funcionan los abonos, el saldo pendiente, los morosos y el dashboard.
+- El descuento se guarda **en el cargo** al generarlo (monto original, % aplicado y motivo), para que cambiar la tabla no altere lo ya cobrado.
+- **Folio** `0001/26` consecutivo por año, asignado dentro de una transacción `BEGIN IMMEDIATE`, único, nunca se borra. Cancelar solo lo marca con motivo, usuario y fecha.
+- **Migraciones versionadas** desde el día 1: las actualizaciones desde GitHub no pueden romper la base del club.
+- Datos en `%LOCALAPPDATA%\NidoAguila` (la variable `NIDO_CARPETA` cambia la ruta para pruebas, como en la demo).
+- **PyInstaller en modo carpeta** (`onedir`) + Inno Setup: abre más rápido y lo marcan menos los antivirus que un solo `.exe`.
+- **Bitácora** de acciones sensibles: cancelaciones, cambios de cuotas, consultas de la ficha médica.
+
+## Cronograma
+
+### Semana 1 — Base (partes 1, 2 y 11)
+| Día | Trabajo |
+| --- | --- |
+| 1 | Reunión con el club, esquema de la base, migraciones, estructura del proyecto, pytest |
+| 2 | Usuarios y login (admin/cajero), Ajustes: nombre, logo, día de vencimiento, cuotas, tabla de hermanos, conceptos |
+| 3 | Tutores y jugadores: alta con varios hijos, teléfonos, contacto de emergencia, número automático, categoría por año, bajas y reingresos |
+| 4 | Ficha médica + certificado con vencimiento (solo admin), aviso de privacidad y registro del consentimiento por tutor |
+| 5 | Generación de cargos (mensualidad, inscripción) con becas y hermanos + **captura de saldos iniciales** (parte 11) |
+
+### Semana 2 — Cobranza (partes 3 a 6) → cobro del 30% ($1,200)
+| Día | Trabajo |
+| --- | --- |
+| 6–7 | Cobro: buscar tutor, ver adeudos de todos sus hijos, abonos, método de pago, folio, cancelación con motivo |
+| 8 | Recibo doble en hoja carta (tutor + administración), impresión, PDF, reimpresión |
+| 9 | Buscador global: nombre, número de jugador, teléfono, folio |
+| 10 | Dashboard: cobrado vs pendiente del mes, avance por categoría, próximos vencimientos, adeudos. Revisión con el club |
+
+### Semana 3 — Control y entrega (partes 7 a 10 y 12) → cobro del 30% final ($1,300)
+| Día | Trabajo |
+| --- | --- |
+| 11 | Avisos por WhatsApp: recordatorio antes de vencer y aviso de adeudo (abre `wa.me` con el mensaje listo), plantillas editables |
+| 12 | Uniformes y cargos extra: pedido con talla, abonos, estado (pedido → recibido → entregado) |
+| 13 | Inventario de utilería: existencias, préstamos y alerta de mínimos |
+| 14 | Reportes en Excel (openpyxl) y PDF: ingresos, morosos, becados, altas/bajas, corte de caja por usuario |
+| 15 | Respaldo diario, instalador (Inno Setup), actualizaciones desde GitHub, instalación en la PC del club y capacitación |
+
+Si el club decide cortar después de la fase 1, el orden ya permite entregar las partes 1 a 7 como algo que funciona.
+
+## Avance
+
+- **Paso 0 (2 dic 2026):** instalados Python 3.12.10, GitHub CLI e Inno Setup 6; `.venv` con PySide6 6.12, openpyxl, pytest y PyInstaller. Pendiente: `gh auth login` (para publicar Releases).
+- **Día 1 (2 dic 2026):** estructura del proyecto, esquema completo de la base (migración 1) con candados (triggers) para que pagos, cargos y aplicaciones no se borren ni se editen, migraciones con transacción, utilidades de dinero en centavos y porcentajes, `CLAUDE.md`. 70 pruebas pasan y Pyright sin errores. Pendiente del día 1: la reunión con el club.
+
+## Pruebas y criterios de aceptación
+
+- **Pruebas automáticas (pytest)** de las reglas de dinero: descuentos por hermanos (cuota más alta paga completo), beca vs hermanos (gana el mayor), abonos y saldos, folios sin huecos ni duplicados, la cancelación no borra nada y el corte cuadra con los folios.
+- Pruebas de interfaz sin abrir ventanas (`QT_QPA_PLATFORM=offscreen`), como en la demo.
+- Cada pantalla se prueba con datos de ejemplo antes de enseñarla al club.
+- Antes de entregar: instalar en una PC limpia, actualizar de una versión a otra con datos reales de prueba, restaurar un respaldo.
+
+## Plugins: cuál usar en cada momento
+
+| Momento | Plugin / comando | Para qué |
+| --- | --- | --- |
+| Siempre | `pyright-lsp` | Detecta errores de tipos al editar. Necesita la `.venv` del proyecto y un `pyrightconfig.json` que la apunte |
+| Siempre | `cc-safety-net` | Bloquea borrados y comandos de git destructivos, sobre todo cerca de `%LOCALAPPDATA%\NidoAguila` |
+| Siempre | `security-guidance` | Revisa los cambios: contraseñas, ficha médica, rutas de archivos, actualizador |
+| Día 1, después de la estructura | `/init` + `claude-code-setup` | Crea el `CLAUDE.md` con estas reglas y sugiere hooks (por ejemplo, correr pytest al cambiar `servicios/`) |
+| Día 1 y días 5–7 | `feature-dev` | Diseño y revisión de lo más delicado: esquema de cargos/pagos, descuentos y cobro con abonos |
+| Al usar librerías | `context7` | Documentación actual de PySide6, openpyxl, PyInstaller e Inno Setup |
+| Inicio de la semana 2 | `engineering:testing-strategy` | Plan de pruebas de cobranza antes de programarla |
+| Al terminar cada parte | `/code-review` | Revisión de los cambios antes del commit |
+| Día 15, antes de instalar | `/security-review` + `engineering:deploy-checklist` | Revisión final y lista de entrega (instalador, respaldo, actualización, aviso de privacidad) |
+| Al cerrar cada sesión | `/revise-claude-md` (`claude-md-management`) | Guarda en `CLAUDE.md` lo aprendido para la siguiente sesión |
+| No usar | `data` | No sirve para una app de escritorio y llena el contexto; conviene desactivarlo mientras se trabaja aquí |
+
+## Pendientes del club
+
+- Categorías de la temporada y cuota de cada una.
+- Día de vencimiento y con cuántos días de anticipación se avisa.
+- Tabla de descuento por hermanos (2, 3, 4+).
+- Precio de inscripción, uniformes (tallas) y otros conceptos.
+- Logo en buena resolución.
+- Lista de quién va a cobrar (usuarios).
+- Lista inicial de utilería.

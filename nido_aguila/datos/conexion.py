@@ -1,0 +1,89 @@
+"""Conexión a SQLite: dónde viven los datos, ajustes de la conexión y migraciones."""
+from __future__ import annotations
+
+import os
+import sqlite3
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from pathlib import Path
+
+from nido_aguila.datos.migraciones import MIGRACIONES
+
+
+class ErrorBase(Exception):
+    """La base de datos no se pudo abrir o actualizar. El mensaje se muestra al usuario."""
+
+
+def carpeta_datos() -> Path:
+    """Carpeta de datos del club: %LOCALAPPDATA%\\NidoAguila, nunca junto al programa.
+
+    La variable NIDO_CARPETA la cambia (pruebas y capturas no tocan los datos reales).
+    """
+    propia = os.environ.get("NIDO_CARPETA")
+    if propia:
+        return Path(propia)
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    return Path(base) / "NidoAguila"
+
+
+def ruta_base() -> Path:
+    return carpeta_datos() / "club.db"
+
+
+def abrir(ruta: str | Path | None = None) -> sqlite3.Connection:
+    """Abre (o crea) la base y la deja en la última versión del esquema."""
+    ruta = Path(ruta) if ruta else ruta_base()
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    # isolation_level=None: sin transacciones implícitas; se abren con transaccion().
+    con = sqlite3.connect(ruta, isolation_level=None)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys = ON")
+    con.execute("PRAGMA busy_timeout = 5000")
+    con.execute("PRAGMA journal_mode = WAL")
+    try:
+        migrar(con)
+    except Exception:
+        con.close()
+        raise
+    return con
+
+
+def version(con: sqlite3.Connection) -> int:
+    return con.execute("PRAGMA user_version").fetchone()[0]
+
+
+def migrar(con: sqlite3.Connection,
+           migraciones: Sequence[tuple[int, str, str]] = MIGRACIONES) -> None:
+    """Aplica en orden las migraciones pendientes, cada una en su transacción."""
+    actual = version(con)
+    ultima = migraciones[-1][0]
+    if actual > ultima:
+        raise ErrorBase(
+            f"Estos datos son de una versión más nueva del programa (esquema {actual}). "
+            "Instala la versión más reciente de Nido Águila.")
+    for numero, nombre, sql in migraciones:
+        if numero <= actual:
+            continue
+        try:
+            con.executescript(f"BEGIN IMMEDIATE;\n{sql}\nPRAGMA user_version = {int(numero)};\nCOMMIT;")
+        except sqlite3.Error as e:
+            if con.in_transaction:
+                con.execute("ROLLBACK")
+            raise ErrorBase(f"No se pudo actualizar la base de datos (paso {numero}, {nombre}): {e}") from e
+
+
+@contextmanager
+def transaccion(con: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """Bloque que se guarda completo o no se guarda nada.
+
+    BEGIN IMMEDIATE toma el candado de escritura desde el inicio, así dos cobros
+    al mismo tiempo nunca obtienen el mismo folio.
+    """
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        yield con
+    except BaseException:
+        con.execute("ROLLBACK")
+        raise
+    else:
+        con.execute("COMMIT")

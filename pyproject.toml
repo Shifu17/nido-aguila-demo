@@ -1,0 +1,15 @@
+[project]
+name = "nido-aguila"
+version = "0.1.0"
+description = "Sistema de gestión para el Club Nido Águila"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.12"
+include = ["nido_aguila", "tests", "iniciar.py"]

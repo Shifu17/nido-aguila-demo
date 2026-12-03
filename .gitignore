@@ -3,5 +3,8 @@ __pycache__/
 .pytest_cache/
 build/
 dist/
+instalador/Output/
 *.db
+*.db-wal
+*.db-shm
 .impeccable/

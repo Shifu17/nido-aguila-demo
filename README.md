@@ -1,39 +1,97 @@
-# Club Nido Águila — demo
+<div align="center">
 
-## ⬇ Descargar
+<img src="nido_aguila/recursos/icono.png" alt="Club Nido Águila" width="120">
 
-**[Descargar NidoAguila.exe (última versión)](https://github.com/Shifu17/nido-aguila-demo/releases/latest/download/NidoAguila.exe)**
+# Club Nido Águila
 
-Se abre con doble clic, sin instalar nada. Si Windows muestra "Windows protegió su PC", elige *Más información → Ejecutar de todas formas* (el programa no está firmado digitalmente). Para probarlo rápido: *Ajustes → Cargar datos de ejemplo*.
+**Sistema de gestión para el club de fútbol**
 
-Programa de escritorio para Windows (un solo `NidoAguila.exe`, sin instalar nada) con tres partes de la cotización:
+Jugadores y tutores · Mensualidades y recibos · Avisos por WhatsApp · Uniformes y utilería · Reportes
 
-1. **Alta de jugadores**: un tutor con uno o varios hijos, teléfono principal (WhatsApp) y contacto de emergencia. La categoría se sugiere por año de nacimiento (2009-2010 a 2018) y Femenil se elige a mano. Bajas con motivo y reactivación.
-2. **Cobro de mensualidades**: se busca al tutor, se marcan los meses de cada hijo (en rojo los que adeuda) y se cobra todo en un solo pago. Cada pago genera un **recibo con folio consecutivo** (`0001/26`) que se imprime, se guarda en PDF o se avisa al tutor por WhatsApp. Un recibo se cancela con motivo, nunca se borra.
-3. **Ejecutable para PC**: `dist/NidoAguila.exe`.
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0f2a44?logo=windows&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-0f2a44?logo=python&logoColor=white)
+![PySide6](https://img.shields.io/badge/PySide6-Qt%206-0f2a44?logo=qt&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-local-0f2a44?logo=sqlite&logoColor=white)
+![Estado](https://img.shields.io/badge/estado-en%20desarrollo-e8a823)
 
-En **Ajustes** se cambian el nombre del club y la cuota de cada categoría, y se pueden cargar datos de ejemplo para la demostración.
+</div>
 
-## Tecnología
+---
 
-- Python 3.12 + PySide6 (Qt) para la interfaz.
-- SQLite (`sqlite3` de Python). La base vive en `%LOCALAPPDATA%\NidoAguila\club.db`, nunca junto al programa.
-- `app/db.py` tiene toda la lógica y validaciones; `app/ventana.py` y `app/dialogos.py` son la interfaz; `app/recibo.py` arma el recibo (vista, impresión y PDF).
+Programa de escritorio para Windows que lleva el control del club en una sola computadora, sin internet y sin servidores: quién está inscrito, quién debe, qué se cobró y con qué folio. Cada cobro genera su recibo, y los padres reciben recordatorios por WhatsApp antes de que venza su pago.
 
-## Uso
+> [!NOTE]
+> El sistema se está construyendo de cero. El alcance, el calendario y el avance diario están en **[PLAN.md](PLAN.md)**.
 
-| Archivo | Para qué |
-| --- | --- |
-| `Iniciar Nido Aguila.bat` | Abre el programa desde el código (la primera vez instala lo necesario). |
-| `Crear EXE.bat` | Genera `dist\NidoAguila.exe` con PyInstaller. |
+## Qué incluye
 
-## Desarrollo
+| | Parte | Qué hace | Estado |
+|:-:|---|---|:-:|
+| 1 | Diseño y base de datos | Estructura de la información, candados para que el dinero nunca se borre | 🔨 |
+| 2 | Tutores, jugadores y categorías | Un tutor con varios hijos, ficha médica, categorías por año, altas, bajas y reingresos | ⏳ |
+| 3 | Pagos y mensualidades | Inscripción, abonos, becas y descuento por hermanos; un cobro cubre varios hijos y meses | ⏳ |
+| 4 | Recibos de pago | Folio consecutivo `0001/26`, hoja carta con copia para el tutor y la administración, PDF | ⏳ |
+| 5 | Buscador | Por nombre, número de jugador, teléfono o folio | ⏳ |
+| 6 | Dashboard de inicio | Cobrado y pendiente del mes, avance por categoría, vencimientos y adeudos | ⏳ |
+| 7 | Avisos por WhatsApp | Recordatorio antes del vencimiento y aviso de adeudo con el mensaje ya escrito | ⏳ |
+| 8 | Uniformes y cargos extra | Pedidos con talla, abonos y entrega | ⏳ |
+| 9 | Inventario de utilería | Existencias, préstamos y alerta de faltantes | ⏳ |
+| 10 | Reportes | Ingresos, morosos, becados, altas y bajas, corte de caja; en Excel y PDF | ⏳ |
+| 11 | Saldos iniciales | Captura de lo que cada jugador ya pagó en 2026 antes de usar el sistema | ⏳ |
+| 12 | Instalador, actualizaciones y respaldos | Instalador para Windows, actualizaciones desde GitHub y respaldo diario a carpeta y USB | ⏳ |
+
+✅ terminado · 🔨 en curso · ⏳ pendiente
+
+## Cómo protege el dinero del club
+
+- **Nada se borra.** Un pago o un cargo equivocado se cancela con motivo y queda registrado; la base de datos rechaza borrarlos o editarlos.
+- **Folios sin huecos ni repetidos.** Cada cobro toma el siguiente folio del año, aunque dos personas cobren al mismo tiempo.
+- **Cuentas exactas.** Todo el dinero se guarda en centavos, así el corte de caja cuadra con los folios.
+- **Cada quien con su usuario.** El recibo y el corte dicen quién cobró; solo un administrador cancela recibos.
+- **Datos sensibles protegidos.** La ficha médica de los menores solo la ven los administradores y cada consulta queda en bitácora.
+- **Los datos se quedan en la computadora del club** (`%LOCALAPPDATA%\NidoAguila`), con respaldo diario.
+
+## Para desarrollar
+
+Requisitos: Windows, [Python 3.12](https://www.python.org/downloads/) y git.
 
 ```bash
+git clone https://github.com/Shifu17/nido-aguila-demo.git
+cd nido-aguila-demo
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt pytest pyinstaller
-.venv\Scripts\python -m pytest -q                 # pruebas de datos e interfaz (sin abrir ventanas)
-.venv\Scripts\python herramientas\capturas.py out  # capturas de cada pantalla con datos de ejemplo
+.venv\Scripts\pip install -r requirements-dev.txt
+
+.venv\Scripts\python -m nido_aguila   # abrir el programa
+.venv\Scripts\python -m pytest        # pruebas, sin abrir ventanas
 ```
 
-`NIDO_CARPETA=<carpeta>` hace que el programa use otra carpeta de datos (pruebas y capturas no tocan los datos reales).
+`NIDO_CARPETA=<carpeta>` hace que el programa use otra carpeta de datos; las pruebas la usan para no tocar nunca los datos reales.
+
+<details>
+<summary><b>Estructura del proyecto</b></summary>
+
+```
+nido_aguila/
+├── main.py            arranque del programa
+├── datos/             conexión a SQLite y migraciones del esquema
+├── servicios/         reglas del club (cobros, descuentos, folios…), sin interfaz
+├── ui/                pantallas en PySide6
+└── recursos/          logo e íconos
+tests/                 pruebas con pytest
+PLAN.md                alcance, decisiones, calendario y avance
+```
+
+</details>
+
+<details>
+<summary><b>Versión de demostración anterior</b></summary>
+
+La primera demo (alta de jugadores y cobro de mensualidades) sigue disponible en la etiqueta [`v0.2.1`](https://github.com/Shifu17/nido-aguila-demo/tree/v0.2.1) y en sus [Releases](https://github.com/Shifu17/nido-aguila-demo/releases).
+
+</details>
+
+---
+
+<div align="center">
+<sub>Hecho para el Club Nido Águila</sub>
+</div>

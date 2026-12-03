@@ -1,32 +1,53 @@
 import os
-import sys
 import tempfile
 
-# Configuración aislada: nunca toca los datos reales de la computadora.
+# Aislado: las pruebas nunca tocan los datos reales de la computadora.
 os.environ["NIDO_CARPETA"] = tempfile.mkdtemp(prefix="nido_test_")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import sqlite3  # noqa: E402
+from collections.abc import Iterator  # noqa: E402
 
 import pytest  # noqa: E402
 
-from app.db import Database  # noqa: E402
+from nido_aguila.datos.conexion import abrir  # noqa: E402
+
+AHORA = "2026-12-02 10:00:00"
 
 
 @pytest.fixture
-def base(tmp_path):
-    d = Database(str(tmp_path / "club.db"))
-    yield d
-    d.con.close()
+def con(tmp_path) -> Iterator[sqlite3.Connection]:
+    c = abrir(tmp_path / "club.db")
+    yield c
+    c.close()
 
 
 @pytest.fixture
-def ventana(tmp_path):
-    from PySide6.QtWidgets import QApplication
-
-    from app import estilos
-    from app.ventana import VentanaPrincipal
-    app = QApplication.instance() or QApplication([])
-    app.setStyleSheet(estilos.QSS)
-    v = VentanaPrincipal(Database(str(tmp_path / "club.db")))
-    yield v
-    v.close()
+def datos(con: sqlite3.Connection) -> dict[str, int]:
+    """Un usuario, un tutor, un jugador, un cargo y un pago con su aplicación."""
+    ids: dict[str, int] = {}
+    ids["usuario"] = con.execute(
+        "INSERT INTO usuarios (usuario, nombre, rol, clave_hash, creado) VALUES ('admin','Admin','admin','x',?)",
+        (AHORA,)).lastrowid or 0
+    ids["tutor"] = con.execute(
+        "INSERT INTO tutores (nombre, telefono, creado) VALUES ('Ana López','8440000000',?)",
+        (AHORA,)).lastrowid or 0
+    categoria = con.execute("SELECT id FROM categorias WHERE nombre='2015'").fetchone()[0]
+    ids["jugador"] = con.execute(
+        "INSERT INTO jugadores (tutor_id, numero, nombre, fecha_nac, categoria_id, fecha_alta, creado)"
+        " VALUES (?,1,'Luis López','2015-03-04',?,'2026-12-02',?)",
+        (ids["tutor"], categoria, AHORA)).lastrowid or 0
+    mensualidad = con.execute("SELECT id FROM conceptos WHERE tipo='mensualidad'").fetchone()[0]
+    ids["concepto"] = mensualidad
+    ids["cargo"] = con.execute(
+        "INSERT INTO cargos (jugador_id, concepto_id, periodo, descripcion, importe, creado)"
+        " VALUES (?,?,'2026-12','Mensualidad Dic 2026',60000,?)",
+        (ids["jugador"], mensualidad, AHORA)).lastrowid or 0
+    ids["pago"] = con.execute(
+        "INSERT INTO pagos (anio_folio, consecutivo, fecha, tutor_id, total, metodo, usuario_id)"
+        " VALUES (2026,1,?,?,30000,'efectivo',?)",
+        (AHORA, ids["tutor"], ids["usuario"])).lastrowid or 0
+    ids["aplicacion"] = con.execute(
+        "INSERT INTO aplicaciones (pago_id, cargo_id, monto) VALUES (?,?,30000)",
+        (ids["pago"], ids["cargo"])).lastrowid or 0
+    return ids
