@@ -34,18 +34,6 @@ def item(t, fila, col):
     return i
 
 
-@pytest.fixture
-def admin(con):
-    usuarios.crear_usuario(con, None, "oscar", "Oscar Elías", "admin", "secreta1")
-    return usuarios.iniciar_sesion(con, "oscar", "secreta1")
-
-
-@pytest.fixture
-def cajero(con, admin):
-    usuarios.crear_usuario(con, admin, "caja", "María Caja", "cajero", "cajera1")
-    return usuarios.iniciar_sesion(con, "caja", "cajera1")
-
-
 # --- Inicio de sesión ----------------------------------------------------------------
 
 def test_primer_admin_desde_la_pantalla(con):
@@ -80,7 +68,7 @@ def test_admin_ve_ajustes(con, admin):
     v = VentanaPrincipal(con, admin)
     assert __version__ in v.windowTitle()
     assert not v.windowIcon().isNull()
-    assert set(v.botones) == {"inicio", "ajustes"}
+    assert set(v.botones) == {"inicio", "jugadores", "ajustes"}
     v.ir("ajustes")
     assert isinstance(v.paginas.currentWidget(), ui_ajustes.PaginaAjustes)
     v.close()
@@ -88,7 +76,7 @@ def test_admin_ve_ajustes(con, admin):
 
 def test_cajero_no_ve_ajustes(con, cajero):
     v = VentanaPrincipal(con, cajero)
-    assert set(v.botones) == {"inicio"}
+    assert set(v.botones) == {"inicio", "jugadores"}
     v.close()
 
 

@@ -7,6 +7,7 @@ MARINO = "#13294b"
 MARINO_2 = "#1d3a66"
 DORADO = "#e8a823"
 DORADO_2 = "#f3bb3f"
+DORADO_OSCURO = "#a86b0c"   # texto de alerta sobre fondo blanco
 FONDO = "#f4f6f9"
 TARJETA = "#ffffff"
 TEXTO = "#1b2533"
@@ -41,6 +42,11 @@ QMainWindow, QDialog, #pagina {{ background: {FONDO}; }}
 #ayuda {{ color: {SUAVE}; font-size: 9pt; }}
 #titulo2 {{ font-size: 11pt; font-weight: 700; color: {MARINO}; }}
 #error {{ color: {ROJO}; }}
+#exito {{ color: {VERDE}; font-weight: 600; }}
+#advertencia {{
+    background: #fdecea; color: {ROJO}; border: 1px solid #f5c6c1; border-radius: 8px; padding: 8px 10px;
+}}
+#contador {{ color: {SUAVE}; }}
 
 /* Tarjetas */
 #tarjeta {{ background: {TARJETA}; border: 1px solid {BORDE}; border-radius: 12px; }}

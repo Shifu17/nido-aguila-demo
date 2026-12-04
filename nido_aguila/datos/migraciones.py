@@ -240,6 +240,13 @@ INSERT INTO conceptos (nombre, tipo, precio, aplica_descuentos) VALUES
   ('Uniforme', 'uniforme', 0, 0);
 """
 
+M002_TUTORES = """
+-- Segundo teléfono del tutor (casa, trabajo u otro familiar).
+ALTER TABLE tutores ADD COLUMN telefono2 TEXT;
+CREATE INDEX ix_jugadores_categoria ON jugadores (categoria_id);
+"""
+
 MIGRACIONES: list[tuple[int, str, str]] = [
     (1, "inicial", M001_INICIAL),
+    (2, "segundo teléfono del tutor", M002_TUTORES),
 ]

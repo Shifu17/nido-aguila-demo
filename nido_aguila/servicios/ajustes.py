@@ -38,6 +38,8 @@ class General:
     dia_vencimiento: int
     dias_aviso: int
     logo: str | None  # nombre del archivo dentro de la carpeta de datos
+    domicilio: str = ""   # aparece en el aviso de privacidad y en los recibos
+    telefono: str = ""
 
 
 def _valores(con: sqlite3.Connection) -> dict[str, str]:
@@ -47,7 +49,8 @@ def _valores(con: sqlite3.Connection) -> dict[str, str]:
 def leer_general(con: sqlite3.Connection) -> General:
     v = _valores(con)
     return General(v.get("club_nombre", "Club"), int(v.get("dia_vencimiento", "10")),
-                   int(v.get("dias_aviso", "3")), v.get("logo"))
+                   int(v.get("dias_aviso", "3")), v.get("logo"), v.get("club_domicilio", ""),
+                   v.get("club_telefono", ""))
 
 
 def _poner(con: sqlite3.Connection, clave: str, valor: str) -> None:
@@ -56,7 +59,9 @@ def _poner(con: sqlite3.Connection, clave: str, valor: str) -> None:
 
 
 def guardar_general(con: sqlite3.Connection, por: Sesion, club_nombre: str,
-                    dia_vencimiento: int, dias_aviso: int) -> None:
+                    dia_vencimiento: int, dias_aviso: int,
+                    domicilio: str | None = None, telefono: str | None = None) -> None:
+    """Domicilio y teléfono en None conservan lo que ya estaba guardado."""
     requiere_admin(por)
     club_nombre = " ".join(club_nombre.split())
     if not club_nombre:
@@ -67,13 +72,19 @@ def guardar_general(con: sqlite3.Connection, por: Sesion, club_nombre: str,
         raise ErrorUsuario("Los días de aviso deben ser de 0 a 15.")
     with transaccion(con):
         antes = leer_general(con)
+        domicilio = antes.domicilio if domicilio is None else " ".join(domicilio.split())
+        telefono = antes.telefono if telefono is None else " ".join(telefono.split())
         _poner(con, "club_nombre", club_nombre)
         _poner(con, "dia_vencimiento", str(dia_vencimiento))
         _poner(con, "dias_aviso", str(dias_aviso))
+        _poner(con, "club_domicilio", domicilio)
+        _poner(con, "club_telefono", telefono)
         cambios = [f"{n}: {a} → {d}" for n, a, d in (
             ("nombre", antes.club_nombre, club_nombre),
             ("vencimiento", antes.dia_vencimiento, dia_vencimiento),
-            ("aviso", antes.dias_aviso, dias_aviso)) if a != d]
+            ("aviso", antes.dias_aviso, dias_aviso),
+            ("domicilio", antes.domicilio, domicilio),
+            ("teléfono", antes.telefono, telefono)) if a != d]
         if cambios:
             registrar(con, por, "ajustes generales", "; ".join(cambios))
 

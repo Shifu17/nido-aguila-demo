@@ -1,6 +1,6 @@
 # Nido Águila — sistema de gestión del club
 
-Programa de escritorio para Windows (Python 3.12 + PySide6 + SQLite) que se entrega al Club Nido Águila según la cotización del 24/11/2026. El plan, las decisiones con el club y el avance por día están en `PLAN.md`: léelo antes de empezar una parte nueva.
+Programa de escritorio para Windows (Python 3.12 + PySide6 + SQLite) que se entrega al Club Nido Águila según la cotización del 24/11/2026. El plan, las decisiones con el club y el avance **por etapas** están en `PLAN.md`: léelo antes de empezar una etapa nueva. Se trabaja y se reporta por etapas completas, no por días.
 
 ## Comandos
 
@@ -16,6 +16,7 @@ pyright                                  # tipos (lee [tool.pyright] de pyprojec
 - `nido_aguila/datos/`: `conexion.py` (ruta de datos, `abrir()`, `transaccion()`) y `migraciones.py`.
 - `nido_aguila/servicios/`: toda la lógica, **sin importar Qt**. Aquí van las reglas de dinero.
 - `nido_aguila/ui/`: pantallas PySide6; solo muestran datos y llaman a servicios. `estilos.py` tiene la paleta (marino `#13294b`, dorado `#e8a823`) y el QSS; `comun.py` los diálogos `Formulario`, `CampoDinero` y helpers de tablas.
+- Servicios actuales: `usuarios`, `ajustes`, `jugadores` (tutores, hijos, bajas, búsqueda sin acentos), `ficha_medica`, `privacidad` (HTML del aviso), `tiempo` (fechas `dd/mm/aaaa` ↔ ISO). `ui/documentos.py` convierte HTML en PDF carta.
 - Servicios: cada función que cambia datos recibe la `Sesion` (`por`), valida, usa `transaccion()` y registra en `bitacora`. Los errores para el usuario son `ErrorUsuario` / `ErrorPermiso` (`servicios/errores.py`).
 - `tests/`: pytest. `conftest.py` aísla los datos con `NIDO_CARPETA` y da las fixtures `con` y `datos`.
 
@@ -30,4 +31,5 @@ pyright                                  # tipos (lee [tool.pyright] de pyprojec
 - Las reglas de descuento (hermanos: del 2.º hijo en adelante, paga completo el de cuota más alta; beca + hermanos: se aplica solo el mayor) se guardan en el cargo al generarlo.
 - Textos de la interfaz y mensajes de error en español, pensados para el personal del club.
 - Toda regla de dinero nueva lleva su prueba en `tests/`. Las pruebas de interfaz parchean los avisos modales (ver `tests/test_ui.py`).
-- Después de cambiar una pantalla, genera capturas y revísalas antes de darla por terminada.
+- Después de cambiar una pantalla, genera capturas y revísalas antes de darla por terminada. `capturas.py` necesita la plataforma normal de ventanas: con `QT_QPA_PLATFORM=offscreen` el texto sale como cuadros.
+- Fechas en la interfaz como `dd/mm/aaaa` (`CampoFecha`); en la base, ISO `AAAA-MM-DD`. Teléfonos: 10 dígitos (`jugadores.normalizar_telefono`).

@@ -30,7 +30,7 @@ def main() -> int:
             if sesion is None:
                 return 0
             ventana = VentanaPrincipal(con, sesion)
-            ventana.show()
+            ventana.showMaximized()
             app.exec()
             if not ventana.cerrar_sesion_pedido:
                 return 0

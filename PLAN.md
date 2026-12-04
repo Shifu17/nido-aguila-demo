@@ -25,7 +25,7 @@ La demo anterior quedó guardada en la etiqueta de git `demo-final` (se puede co
 
 **Supuestos (se pueden cambiar):** número de jugador automático y editable; el respaldo y el aviso de privacidad se generan en PDF; la credencial con QR, la asistencia y el resto de opcionales quedan fuera.
 
-## Paso 0 — Preparar la PC (antes de la semana 1)
+## Paso 0 — Preparar la PC
 
 En esta computadora **no están instalados** Python, `gh` ni Inno Setup.
 
@@ -64,46 +64,34 @@ Reglas de diseño (cambios respecto a la demo):
 - **Cargos y pagos separados**: `cargos` (lo que se debe: mensualidad de un mes, inscripción, uniforme…) y `pagos` + `aplicaciones` (cuánto de cada pago se aplicó a cada cargo). Así funcionan los abonos, el saldo pendiente, los morosos y el dashboard.
 - El descuento se guarda **en el cargo** al generarlo (monto original, % aplicado y motivo), para que cambiar la tabla no altere lo ya cobrado.
 - **Folio** `0001/26` consecutivo por año, asignado dentro de una transacción `BEGIN IMMEDIATE`, único, nunca se borra. Cancelar solo lo marca con motivo, usuario y fecha.
-- **Migraciones versionadas** desde el día 1: las actualizaciones desde GitHub no pueden romper la base del club.
+- **Migraciones versionadas** desde el inicio: las actualizaciones desde GitHub no pueden romper la base del club.
 - Datos en `%LOCALAPPDATA%\NidoAguila` (la variable `NIDO_CARPETA` cambia la ruta para pruebas, como en la demo).
 - **PyInstaller en modo carpeta** (`onedir`) + Inno Setup: abre más rápido y lo marcan menos los antivirus que un solo `.exe`.
 - **Bitácora** de acciones sensibles: cancelaciones, cambios de cuotas, consultas de la ficha médica.
 
-## Cronograma
+## Etapas
 
-### Semana 1 — Base (partes 1, 2 y 11)
-| Día | Trabajo |
-| --- | --- |
-| 1 | Reunión con el club, esquema de la base, migraciones, estructura del proyecto, pytest |
-| 2 | Usuarios y login (admin/cajero), Ajustes: nombre, logo, día de vencimiento, cuotas, tabla de hermanos, conceptos |
-| 3 | Tutores y jugadores: alta con varios hijos, teléfonos, contacto de emergencia, número automático, categoría por año, bajas y reingresos |
-| 4 | Ficha médica + certificado con vencimiento (solo admin), aviso de privacidad y registro del consentimiento por tutor |
-| 5 | Generación de cargos (mensualidad, inscripción) con becas y hermanos + **captura de saldos iniciales** (parte 11) |
+El trabajo va por etapas: cada una se entrega completa (con pruebas y capturas revisadas) antes de empezar la siguiente.
 
-### Semana 2 — Cobranza (partes 3 a 6) → cobro del 30% ($1,200)
-| Día | Trabajo |
-| --- | --- |
-| 6–7 | Cobro: buscar tutor, ver adeudos de todos sus hijos, abonos, método de pago, folio, cancelación con motivo |
-| 8 | Recibo doble en hoja carta (tutor + administración), impresión, PDF, reimpresión |
-| 9 | Buscador global: nombre, número de jugador, teléfono, folio |
-| 10 | Dashboard: cobrado vs pendiente del mes, avance por categoría, próximos vencimientos, adeudos. Revisión con el club |
+| Etapa | Partes | Qué incluye | Estado |
+| --- | --- | --- | :-: |
+| 1. Base y Ajustes | 1 | Esquema de la base con candados, migraciones, usuarios con contraseña (administrador y cajero), Ajustes: datos del club, logo, vencimiento, categorías y cuotas, descuento por hermanos, conceptos | ✅ |
+| 2. Jugadores y tutores | 2 | Tutor con varios hijos, teléfonos y contacto de emergencia, número automático, categoría por año, bajas y reingresos con historial, ficha médica y certificado con alerta (solo administradores), aviso de privacidad en PDF y registro de la firma | ✅ |
+| 3. Cargos y saldos iniciales | 3 y 11 | Genera mensualidades e inscripción con becas y descuento por hermanos (gana el mayor), cargos de otros conceptos, **captura de saldos iniciales** de 2026 | 🔨 |
+| 4. Cobro y recibos | 3 y 4 | Cobro por tutor con los adeudos de todos sus hijos, abonos, método de pago, folio `0001/26`, cancelación con motivo, recibo doble en hoja carta, PDF y reimpresión | ⏳ |
+| 5. Buscador e inicio | 5 y 6 | Buscador global (nombre, número, teléfono, folio) y dashboard: cobrado vs pendiente, avance por categoría, vencimientos, adeudos y certificados por vencer. **Revisión con el club → cobro del 30%** | ⏳ |
+| 6. Avisos por WhatsApp | 7 | Recordatorio antes del vencimiento y aviso de adeudo (abre `wa.me` con el mensaje listo), plantillas editables | ⏳ |
+| 7. Uniformes e inventario | 8 y 9 | Pedidos de uniforme con talla, abonos y entrega; utilería con existencias, préstamos y alerta de mínimos | ⏳ |
+| 8. Reportes | 10 | Ingresos, morosos, becados, altas y bajas y corte de caja por usuario, en Excel y PDF | ⏳ |
+| 9. Entrega | 12 | Respaldo diario a carpeta y USB, instalador (Inno Setup), actualizaciones desde GitHub, instalación en la PC del club y capacitación. **Cobro del 30% final** | ⏳ |
 
-### Semana 3 — Control y entrega (partes 7 a 10 y 12) → cobro del 30% final ($1,300)
-| Día | Trabajo |
-| --- | --- |
-| 11 | Avisos por WhatsApp: recordatorio antes de vencer y aviso de adeudo (abre `wa.me` con el mensaje listo), plantillas editables |
-| 12 | Uniformes y cargos extra: pedido con talla, abonos, estado (pedido → recibido → entregado) |
-| 13 | Inventario de utilería: existencias, préstamos y alerta de mínimos |
-| 14 | Reportes en Excel (openpyxl) y PDF: ingresos, morosos, becados, altas/bajas, corte de caja por usuario |
-| 15 | Respaldo diario, instalador (Inno Setup), actualizaciones desde GitHub, instalación en la PC del club y capacitación |
-
-Si el club decide cortar después de la fase 1, el orden ya permite entregar las partes 1 a 7 como algo que funciona.
+Si el club decide cortar después de la etapa 6, lo hecho ya funciona solo: padrón, cobranza con recibos, inicio y avisos.
 
 ## Avance
 
 - **Paso 0 (2 dic 2026):** instalados Python 3.12.10, GitHub CLI e Inno Setup 6; `.venv` con PySide6 6.12, openpyxl, pytest y PyInstaller. Pendiente: `gh auth login` (para publicar Releases).
-- **Día 1 (2 dic 2026):** estructura del proyecto, esquema completo de la base (migración 1) con candados (triggers) para que pagos, cargos y aplicaciones no se borren ni se editen, migraciones con transacción, utilidades de dinero en centavos y porcentajes, `CLAUDE.md`. 70 pruebas pasan y Pyright sin errores. Pendiente del día 1: la reunión con el club.
-- **Día 2 (3 dic 2026):** usuarios con contraseña (scrypt), roles administrador/cajero, primer administrador al abrir por primera vez, login, cerrar sesión y cambiar contraseña; siempre queda al menos un administrador activo. Ajustes (solo administradores): nombre del club, día de vencimiento, días de aviso, logo, categorías y cuotas (sin años encimados), tabla de descuento por hermanos ("N o más") y conceptos de cobro. Todo cambio queda en la bitácora. Ventana principal con barra lateral en azul marino y dorado. `herramientas/capturas.py` genera capturas de cada pantalla. 139 pruebas pasan y Pyright sin errores.
+- **Etapa 1 — Base y Ajustes (2 y 3 dic 2026):** esquema completo de la base (migración 1) con candados (triggers) para que pagos, cargos y aplicaciones no se borren ni se editen; migraciones con transacción; dinero en centavos y porcentajes en centésimas. Usuarios con contraseña (scrypt), roles administrador y cajero, primer administrador al abrir por primera vez, login, cerrar sesión y cambiar contraseña; siempre queda al menos un administrador activo. Ajustes (solo administradores): nombre, domicilio y teléfono del club, día de vencimiento, días de aviso, logo, categorías y cuotas (sin años encimados), tabla de descuento por hermanos ("N o más") y conceptos de cobro. Todo cambio queda en la bitácora.
+- **Etapa 2 — Jugadores y tutores (4 dic 2026):** migración 2 (segundo teléfono del tutor). Tutores con dos teléfonos (se guardan los 10 dígitos aunque se escriban con espacios o +52), correo, contacto de emergencia y aviso de privacidad firmado; aviso si el teléfono ya es de otro tutor. Inscripción con número automático (editable, no se repite) y categoría según el año de nacimiento o elegida a mano (Femenil); botón para inscribir al siguiente hermano sin cerrar; fecha de alta anterior para quienes ya estaban en el club; no deja registrar dos veces al mismo niño. Bajas con motivo, reingresos (recalcula la categoría de la temporada) e historial. Búsqueda sin acentos por nombre, número, tutor o teléfono. Ficha médica y certificado (solo administradores, cada consulta en bitácora, bloqueada sin aviso firmado) con alerta de vencido / por vencer en la lista. Aviso de privacidad en PDF tamaño carta con los datos del club y los hijos, listo para firmar. El programa abre maximizado. 238 pruebas pasan y Pyright sin errores.
 
 ## Pruebas y criterios de aceptación
 
@@ -119,12 +107,12 @@ Si el club decide cortar después de la fase 1, el orden ya permite entregar las
 | Siempre | `pyright-lsp` | Detecta errores de tipos al editar. Necesita la `.venv` del proyecto y un `pyrightconfig.json` que la apunte |
 | Siempre | `cc-safety-net` | Bloquea borrados y comandos de git destructivos, sobre todo cerca de `%LOCALAPPDATA%\NidoAguila` |
 | Siempre | `security-guidance` | Revisa los cambios: contraseñas, ficha médica, rutas de archivos, actualizador |
-| Día 1, después de la estructura | `/init` + `claude-code-setup` | Crea el `CLAUDE.md` con estas reglas y sugiere hooks (por ejemplo, correr pytest al cambiar `servicios/`) |
-| Día 1 y días 5–7 | `feature-dev` | Diseño y revisión de lo más delicado: esquema de cargos/pagos, descuentos y cobro con abonos |
+| Etapa 1, después de la estructura | `/init` + `claude-code-setup` | Crea el `CLAUDE.md` con estas reglas y sugiere hooks (por ejemplo, correr pytest al cambiar `servicios/`) |
+| Etapas 1, 3 y 4 | `feature-dev` | Diseño y revisión de lo más delicado: esquema de cargos/pagos, descuentos y cobro con abonos |
 | Al usar librerías | `context7` | Documentación actual de PySide6, openpyxl, PyInstaller e Inno Setup |
-| Inicio de la semana 2 | `engineering:testing-strategy` | Plan de pruebas de cobranza antes de programarla |
+| Antes de la etapa 3 | `engineering:testing-strategy` | Plan de pruebas de cobranza antes de programarla |
 | Al terminar cada parte | `/code-review` | Revisión de los cambios antes del commit |
-| Día 15, antes de instalar | `/security-review` + `engineering:deploy-checklist` | Revisión final y lista de entrega (instalador, respaldo, actualización, aviso de privacidad) |
+| Etapa 9, antes de instalar | `/security-review` + `engineering:deploy-checklist` | Revisión final y lista de entrega (instalador, respaldo, actualización, aviso de privacidad) |
 | Al cerrar cada sesión | `/revise-claude-md` (`claude-md-management`) | Guarda en `CLAUDE.md` lo aprendido para la siguiente sesión |
 | No usar | `data` | No sirve para una app de escritorio y llena el contexto; conviene desactivarlo mientras se trabaja aquí |
 

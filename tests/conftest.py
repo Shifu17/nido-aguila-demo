@@ -58,3 +58,17 @@ def scrypt_rapido(monkeypatch):
     """En pruebas el hash de contraseñas usa menos memoria y tiempo (el real no cambia)."""
     from nido_aguila.servicios import usuarios
     monkeypatch.setattr(usuarios, "_SCRYPT", {"n": 2**8, "r": 8, "p": 1})
+
+
+@pytest.fixture
+def admin(con: sqlite3.Connection):
+    from nido_aguila.servicios import usuarios
+    usuarios.crear_usuario(con, None, "oscar", "Oscar Elías", "admin", "secreta1")
+    return usuarios.iniciar_sesion(con, "oscar", "secreta1")
+
+
+@pytest.fixture
+def cajero(con: sqlite3.Connection, admin):
+    from nido_aguila.servicios import usuarios
+    usuarios.crear_usuario(con, admin, "caja", "María Caja", "cajero", "cajera1")
+    return usuarios.iniciar_sesion(con, "caja", "cajera1")

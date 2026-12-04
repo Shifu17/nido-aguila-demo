@@ -196,3 +196,15 @@ def test_descuento_hermanos_desde_dos(con):
     con.execute("INSERT INTO descuentos_hermanos VALUES (2, 1000), (3, 1500)")
     with pytest.raises(sqlite3.IntegrityError):
         con.execute("INSERT INTO descuentos_hermanos VALUES (1, 500)")
+
+
+def test_base_de_la_version_1_se_actualiza(tmp_path):
+    """Una base creada con la primera versión recibe las migraciones nuevas sin perder datos."""
+    raw = sqlite3.connect(tmp_path / "club.db", isolation_level=None)
+    migrar(raw, MIGRACIONES[:1])
+    raw.execute("INSERT INTO tutores (nombre, telefono, creado) VALUES ('Ana', '8441234567', '2026-12-01')")
+    raw.close()
+    con = abrir(tmp_path / "club.db")
+    assert version(con) == ULTIMA
+    assert tuple(con.execute("SELECT nombre, telefono2 FROM tutores").fetchone()) == ("Ana", None)
+    con.close()

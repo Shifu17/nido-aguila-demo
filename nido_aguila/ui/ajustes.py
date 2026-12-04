@@ -14,24 +14,9 @@ from nido_aguila.servicios.dinero import a_centesimas, formato, porcentaje_texto
 from nido_aguila.servicios.errores import ErrorUsuario
 from nido_aguila.servicios.tiempo import hoy
 from nido_aguila.servicios.usuarios import Sesion
-from nido_aguila.ui.comun import (CampoDinero, Formulario, ajustar_columnas, aviso, boton, celda, confirmar,
-                                  dato_seleccionado,
-                                  error, etiqueta, imagen, tabla)
-
-
-def _barra(*botones: QWidget) -> QHBoxLayout:
-    fila = QHBoxLayout()
-    for b in botones:
-        fila.addWidget(b)
-    fila.addStretch()
-    return fila
-
-
-def _caja(w: QWidget) -> QVBoxLayout:
-    caja = QVBoxLayout(w)
-    caja.setContentsMargins(20, 18, 20, 18)
-    caja.setSpacing(12)
-    return caja
+from nido_aguila.ui.comun import (CampoDinero, Formulario, ajustar_columnas, aviso, barra, boton, caja_pestana,
+                                  celda, confirmar, dato_seleccionado, encabezado, error, etiqueta, imagen,
+                                  tabla)
 
 
 class PaginaAjustes(QWidget):
@@ -39,9 +24,7 @@ class PaginaAjustes(QWidget):
         super().__init__()
         self.setObjectName("pagina")
         caja = QVBoxLayout(self)
-        caja.setContentsMargins(32, 28, 32, 28)
-        caja.addWidget(etiqueta("Ajustes", "titulo"))
-        caja.addWidget(etiqueta("Datos del club, cuotas, descuentos, conceptos de cobro y usuarios.", "subtitulo"))
+        encabezado(caja, "Ajustes", "Datos del club, cuotas, descuentos, conceptos de cobro y usuarios.")
         self.pestanas = QTabWidget()
         self.general = PestanaGeneral(con, sesion)
         self.categorias = PestanaCategorias(con, sesion)
@@ -62,7 +45,7 @@ class PestanaGeneral(QWidget):
     def __init__(self, con: sqlite3.Connection, sesion: Sesion) -> None:
         super().__init__()
         self.con, self.sesion = con, sesion
-        caja = _caja(self)
+        caja = caja_pestana(self)
         g = ajustes.leer_general(con)
 
         self.nombre = QLineEdit(g.club_nombre)
@@ -73,19 +56,27 @@ class PestanaGeneral(QWidget):
         self.aviso.setRange(0, 15)
         self.aviso.setSuffix(" días antes")
         self.aviso.setValue(g.dias_aviso)
+        self.domicilio = QLineEdit(g.domicilio)
+        self.domicilio.setPlaceholderText("Calle, número, colonia y ciudad")
+        self.telefono = QLineEdit(g.telefono)
+        self.telefono.setPlaceholderText("Teléfono o WhatsApp del club")
         self.nombre.setMaximumWidth(420)
+        self.domicilio.setMaximumWidth(420)
+        self.telefono.setMaximumWidth(220)
         self.dia.setFixedWidth(110)
         self.aviso.setFixedWidth(160)
 
         forma = QFormLayout()
         forma.setSpacing(10)
         forma.addRow("Nombre del club", self.nombre)
+        forma.addRow("Domicilio", self.domicilio)
+        forma.addRow("Teléfono", self.telefono)
         forma.addRow("La mensualidad vence el día", self.dia)
         forma.addRow("Recordatorio por WhatsApp", self.aviso)
         caja.addLayout(forma)
         guardar = boton("Guardar cambios", "primario")
         guardar.clicked.connect(self._guardar)
-        caja.addLayout(_barra(guardar))
+        caja.addLayout(barra(guardar))
 
         caja.addSpacing(10)
         caja.addWidget(etiqueta("Logo del club", "titulo2"))
@@ -108,7 +99,8 @@ class PestanaGeneral(QWidget):
 
     def _guardar(self) -> None:
         try:
-            ajustes.guardar_general(self.con, self.sesion, self.nombre.text(), self.dia.value(), self.aviso.value())
+            ajustes.guardar_general(self.con, self.sesion, self.nombre.text(), self.dia.value(), self.aviso.value(),
+                                    self.domicilio.text(), self.telefono.text())
         except ErrorUsuario as e:
             error(self, str(e))
             return
@@ -185,14 +177,14 @@ class PestanaCategorias(QWidget):
     def __init__(self, con: sqlite3.Connection, sesion: Sesion) -> None:
         super().__init__()
         self.con, self.sesion = con, sesion
-        caja = _caja(self)
+        caja = caja_pestana(self)
         caja.addWidget(etiqueta("Cada año de nacimiento pertenece a una sola categoría. Las categorías no se borran: "
                                 "se desactivan al cambiar de temporada. Cambiar una cuota no altera lo ya cobrado.",
                                 "ayuda"))
         nueva, editar = boton("Nueva categoría", "primario"), boton("Editar")
         nueva.clicked.connect(lambda: self._abrir(None))
         editar.clicked.connect(self._editar)
-        caja.addLayout(_barra(nueva, editar))
+        caja.addLayout(barra(nueva, editar))
         self.tabla = tabla(["Categoría", "Años de nacimiento", "Mensualidad", "Estado"])
         self.tabla.doubleClicked.connect(self._editar)
         caja.addWidget(self.tabla)
@@ -230,7 +222,7 @@ class PestanaHermanos(QWidget):
     def __init__(self, con: sqlite3.Connection, sesion: Sesion) -> None:
         super().__init__()
         self.con, self.sesion = con, sesion
-        caja = _caja(self)
+        caja = caja_pestana(self)
         caja.addWidget(etiqueta(
             "Descuento en la mensualidad según cuántos hermanos activos tiene el tutor. El hijo con la cuota más "
             "alta paga completo y el descuento se aplica del 2.º hijo en adelante. La última fila vale también "
@@ -240,7 +232,7 @@ class PestanaHermanos(QWidget):
         agregar.clicked.connect(self._agregar)
         quitar.clicked.connect(self._quitar)
         guardar.clicked.connect(self._guardar)
-        caja.addLayout(_barra(guardar, agregar, quitar))
+        caja.addLayout(barra(guardar, agregar, quitar))
         self.tabla = QTableWidget(0, 2)
         self.tabla.setHorizontalHeaderLabels(["Hermanos activos", "Descuento (%)"])
         self.tabla.verticalHeader().hide()
@@ -343,13 +335,13 @@ class PestanaConceptos(QWidget):
     def __init__(self, con: sqlite3.Connection, sesion: Sesion) -> None:
         super().__init__()
         self.con, self.sesion = con, sesion
-        caja = _caja(self)
+        caja = caja_pestana(self)
         caja.addWidget(etiqueta("Lo que se le puede cobrar a un jugador. La mensualidad toma el precio de su "
                                 "categoría. Agrega aquí torneos, viajes u otros cargos.", "ayuda"))
         nuevo, editar = boton("Nuevo concepto", "primario"), boton("Editar")
         nuevo.clicked.connect(lambda: self._abrir(None))
         editar.clicked.connect(self._editar)
-        caja.addLayout(_barra(nuevo, editar))
+        caja.addLayout(barra(nuevo, editar))
         self.tabla = tabla(["Concepto", "Tipo", "Precio", "Becas y hermanos", "Estado"])
         self.tabla.doubleClicked.connect(self._editar)
         caja.addWidget(self.tabla)
@@ -444,7 +436,7 @@ class PestanaUsuarios(QWidget):
     def __init__(self, con: sqlite3.Connection, sesion: Sesion) -> None:
         super().__init__()
         self.con, self.sesion = con, sesion
-        caja = _caja(self)
+        caja = caja_pestana(self)
         caja.addWidget(etiqueta("Cada persona que cobra entra con su usuario: el recibo y el corte de caja dicen "
                                 "quién cobró. Los usuarios no se borran, se desactivan.", "ayuda"))
         nuevo, editar = boton("Nuevo usuario", "primario"), boton("Editar")
@@ -453,7 +445,7 @@ class PestanaUsuarios(QWidget):
         editar.clicked.connect(self._editar)
         clave.clicked.connect(self._clave)
         activar.clicked.connect(self._activar)
-        caja.addLayout(_barra(nuevo, editar, clave, activar))
+        caja.addLayout(barra(nuevo, editar, clave, activar))
         self.tabla = tabla(["Nombre", "Usuario", "Rol", "Estado"])
         self.tabla.doubleClicked.connect(self._editar)
         caja.addWidget(self.tabla)

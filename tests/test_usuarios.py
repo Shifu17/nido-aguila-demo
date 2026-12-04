@@ -4,18 +4,6 @@ from nido_aguila.servicios import usuarios as u
 from nido_aguila.servicios.errores import ErrorPermiso, ErrorUsuario
 
 
-@pytest.fixture
-def admin(con) -> u.Sesion:
-    u.crear_usuario(con, None, "oscar", "Oscar Elías", "admin", "secreta1")
-    return u.iniciar_sesion(con, "oscar", "secreta1")
-
-
-@pytest.fixture
-def cajero(con, admin) -> u.Sesion:
-    u.crear_usuario(con, admin, "caja", "María Caja", "cajero", "cajera1")
-    return u.iniciar_sesion(con, "caja", "cajera1")
-
-
 def bitacora(con) -> list[str]:
     return [f["accion"] for f in con.execute("SELECT accion FROM bitacora ORDER BY id")]
 

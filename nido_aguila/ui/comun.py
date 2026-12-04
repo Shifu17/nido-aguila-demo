@@ -1,13 +1,16 @@
 """Piezas de interfaz que se repiten: mensajes, encabezados y campos de dinero."""
 from __future__ import annotations
 
+from datetime import date
+
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QMessageBox,
-                               QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
+                               QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from nido_aguila.servicios.dinero import a_centavos, formato
 from nido_aguila.servicios.errores import ErrorUsuario
+from nido_aguila.servicios.tiempo import leer_fecha
 
 
 def error(padre: QWidget | None, mensaje: str) -> None:
@@ -61,10 +64,32 @@ class CampoDinero(QLineEdit):
         return a_centavos(self.text())
 
 
+class CampoFecha(QLineEdit):
+    """Fecha que se escribe como dd/mm/aaaa (más rápido que un calendario para fechas de nacimiento)."""
+
+    def __init__(self, valor: date | None = None) -> None:
+        super().__init__()
+        self.setInputMask("00/00/0000;_")
+        self.setFixedWidth(130)
+        if valor:
+            self.poner(valor)
+
+    def poner(self, valor: date | None) -> None:
+        self.setText(valor.strftime("%d/%m/%Y") if valor else "")
+
+    def vacia(self) -> bool:
+        return not any(c.isdigit() for c in self.text())
+
+    def fecha(self, que: str = "la fecha") -> date:
+        """Lanza ValueError con un mensaje para el usuario si la fecha no es válida."""
+        return leer_fecha(self.text(), que)
+
+
 class Formulario(QDialog):
     """Diálogo con campos en columna y botones Guardar/Cancelar.
 
-    La subclase implementa guardar(): si lanza un error con mensaje, se muestra y el diálogo sigue abierto.
+    La subclase implementa guardar(): si lanza un error con mensaje, se muestra y el diálogo sigue abierto;
+    si devuelve False (por ejemplo, la persona no confirmó), el diálogo también sigue abierto.
     """
 
     def __init__(self, padre: QWidget | None, titulo: str) -> None:
@@ -75,9 +100,11 @@ class Formulario(QDialog):
         self.formulario.setSpacing(10)
         self.mensaje = etiqueta("", "error")
         self.mensaje.hide()
-        botones = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
-        botones.button(QDialogButtonBox.StandardButton.Save).setText("Guardar")
-        botones.button(QDialogButtonBox.StandardButton.Save).setObjectName("primario")
+        self.botones = botones = QDialogButtonBox(QDialogButtonBox.StandardButton.Save
+                                                  | QDialogButtonBox.StandardButton.Cancel)
+        self.boton_guardar = botones.button(QDialogButtonBox.StandardButton.Save)
+        self.boton_guardar.setText("Guardar")
+        self.boton_guardar.setObjectName("primario")
         botones.button(QDialogButtonBox.StandardButton.Cancel).setText("Cancelar")
         botones.accepted.connect(self._intentar)
         botones.rejected.connect(self.reject)
@@ -87,26 +114,38 @@ class Formulario(QDialog):
         caja.addWidget(self.mensaje)
         caja.addWidget(botones)
 
-    def guardar(self) -> None:
+    def guardar(self) -> bool | None:
         raise NotImplementedError
 
     def _intentar(self) -> None:
         try:
-            self.guardar()
+            listo = self.guardar()
         except (ErrorUsuario, ValueError) as e:
             self.mensaje.setText(str(e))
             self.mensaje.show()
             return
-        self.accept()
+        if listo is not False:
+            self.accept()
+
+    def seccion(self, titulo: str) -> None:
+        """Subtítulo dentro del formulario (separa grupos de campos)."""
+        e = etiqueta(titulo, "titulo2")
+        e.setContentsMargins(0, 8, 0, 0)
+        self.formulario.addRow(e)
 
 
-def celda(texto: str, derecha: bool = False, dato: object = None) -> QTableWidgetItem:
+def celda(texto: str, derecha: bool = False, dato: object = None, color: str = "",
+          ayuda: str = "") -> QTableWidgetItem:
     c = QTableWidgetItem(texto)
+    if ayuda:
+        c.setToolTip(ayuda)
     c.setFlags(c.flags() & ~Qt.ItemFlag.ItemIsEditable)
     if derecha:
         c.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     if dato is not None:
         c.setData(Qt.ItemDataRole.UserRole, dato)
+    if color:
+        c.setForeground(QColor(color))
     return c
 
 
@@ -119,7 +158,7 @@ def tabla(columnas: list[str]) -> QTableWidget:
     t.setAlternatingRowColors(False)
     t.horizontalHeader().setStretchLastSection(True)
     t.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-    t.horizontalHeader().setMinimumSectionSize(90)
+    t.horizontalHeader().setMinimumSectionSize(50)
     t.setShowGrid(False)
     return t
 
@@ -132,8 +171,37 @@ def dato_seleccionado(t: QTableWidget) -> object | None:
     return item.data(Qt.ItemDataRole.UserRole) if item else None
 
 
-def ajustar_columnas(t: QTableWidget, extra: int = 28) -> None:
-    """Ancho según el contenido, más el margen interno que agrega el estilo."""
+def ajustar_columnas(t: QTableWidget, extra: int = 28, maximos: dict[int, int] | None = None) -> None:
+    """Ancho según el contenido, más el margen interno que agrega el estilo.
+
+    maximos limita columnas de texto largo ({columna: ancho}); lo que no cabe termina en '…'.
+    """
     t.resizeColumnsToContents()
     for col in range(t.columnCount() - 1):
-        t.setColumnWidth(col, t.columnWidth(col) + extra)
+        ancho = t.columnWidth(col) + extra
+        if maximos and col in maximos:
+            ancho = min(ancho, maximos[col])
+        t.setColumnWidth(col, ancho)
+
+
+def barra(*widgets: QWidget) -> QHBoxLayout:
+    """Fila de botones alineada a la izquierda."""
+    fila = QHBoxLayout()
+    for w in widgets:
+        fila.addWidget(w)
+    fila.addStretch()
+    return fila
+
+
+def caja_pestana(w: QWidget) -> QVBoxLayout:
+    """Márgenes de una pestaña dentro de una página."""
+    caja = QVBoxLayout(w)
+    caja.setContentsMargins(20, 18, 20, 18)
+    caja.setSpacing(12)
+    return caja
+
+
+def encabezado(caja: QVBoxLayout, titulo: str, subtitulo: str) -> None:
+    caja.setContentsMargins(32, 28, 32, 28)
+    caja.addWidget(etiqueta(titulo, "titulo"))
+    caja.addWidget(etiqueta(subtitulo, "subtitulo"))

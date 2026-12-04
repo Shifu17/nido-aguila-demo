@@ -21,15 +21,18 @@ Jugadores y tutores · Mensualidades y recibos · Avisos por WhatsApp · Uniform
 Programa de escritorio para Windows que lleva el control del club en una sola computadora, sin internet y sin servidores: quién está inscrito, quién debe, qué se cobró y con qué folio. Cada cobro genera su recibo, y los padres reciben recordatorios por WhatsApp antes de que venza su pago.
 
 > [!NOTE]
-> El sistema se está construyendo de cero. El alcance, el calendario y el avance diario están en **[PLAN.md](PLAN.md)**.
+> El sistema se está construyendo de cero. El alcance, las etapas y el avance están en **[PLAN.md](PLAN.md)**.
+
+<p align="center"><img src="docs/capturas/jugadores.png" alt="Lista de jugadores" width="90%"></p>
+<p align="center"><sub>Jugadores: búsqueda, categoría por año y alerta del certificado médico</sub></p>
 
 <table>
 <tr>
-<td width="34%"><img src="docs/capturas/login.png" alt="Inicio de sesión"></td>
+<td width="40%"><img src="docs/capturas/inscribir.png" alt="Inscribir jugador"></td>
 <td><img src="docs/capturas/ajustes.png" alt="Ajustes: categorías y cuotas"></td>
 </tr>
 <tr>
-<td align="center"><sub>Inicio de sesión por usuario</sub></td>
+<td align="center"><sub>Inscripción: calcula la categoría y sigue con el siguiente hermano</sub></td>
 <td align="center"><sub>Ajustes: categorías y cuotas</sub></td>
 </tr>
 </table>
@@ -38,9 +41,9 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 
 | | Parte | Qué hace | Estado |
 |:-:|---|---|:-:|
-| 1 | Diseño y base de datos | Estructura de la información, candados para que el dinero nunca se borre | 🔨 |
-| 2 | Tutores, jugadores y categorías | Un tutor con varios hijos, ficha médica, categorías por año, altas, bajas y reingresos | ⏳ |
-| 3 | Pagos y mensualidades | Inscripción, abonos, becas y descuento por hermanos; un cobro cubre varios hijos y meses | ⏳ |
+| 1 | Diseño y base de datos | Estructura de la información, candados para que el dinero nunca se borre | ✅ |
+| 2 | Tutores, jugadores y categorías | Un tutor con varios hijos, ficha médica, categorías por año, altas, bajas y reingresos | ✅ |
+| 3 | Pagos y mensualidades | Inscripción, abonos, becas y descuento por hermanos; un cobro cubre varios hijos y meses | 🔨 |
 | 4 | Recibos de pago | Folio consecutivo `0001/26`, hoja carta con copia para el tutor y la administración, PDF | ⏳ |
 | 5 | Buscador | Por nombre, número de jugador, teléfono o folio | ⏳ |
 | 6 | Dashboard de inicio | Cobrado y pendiente del mes, avance por categoría, vencimientos y adeudos | ⏳ |
@@ -48,7 +51,7 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 | 8 | Uniformes y cargos extra | Pedidos con talla, abonos y entrega | ⏳ |
 | 9 | Inventario de utilería | Existencias, préstamos y alerta de faltantes | ⏳ |
 | 10 | Reportes | Ingresos, morosos, becados, altas y bajas, corte de caja; en Excel y PDF | ⏳ |
-| 11 | Saldos iniciales | Captura de lo que cada jugador ya pagó en 2026 antes de usar el sistema | ⏳ |
+| 11 | Saldos iniciales | Captura de lo que cada jugador ya pagó en 2026 antes de usar el sistema | 🔨 |
 | 12 | Instalador, actualizaciones y respaldos | Instalador para Windows, actualizaciones desde GitHub y respaldo diario a carpeta y USB | ⏳ |
 
 ✅ terminado · 🔨 en curso · ⏳ pendiente
