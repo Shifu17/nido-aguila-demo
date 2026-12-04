@@ -81,6 +81,15 @@ QLineEdit, QSpinBox, QComboBox, QDateEdit {{
 }}
 QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QDateEdit:focus {{ border: 1px solid {MARINO}; }}
 QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled {{ background: {FONDO}; color: #a9b1bd; }}
+QPlainTextEdit, QListWidget {{
+    background: white; border: 1px solid {BORDE}; border-radius: 8px; padding: 6px;
+    selection-background-color: {DORADO}; selection-color: {MARINO};
+}}
+QPlainTextEdit:focus {{ border: 1px solid {MARINO}; }}
+QPlainTextEdit[readOnly="true"] {{ background: {FONDO}; }}
+QListWidget::item {{ padding: 0 6px; border-radius: 6px; }}
+QListWidget::item:hover {{ background: #fdf0d3; }}
+#mensajeWhatsApp {{ font-size: 10.5pt; }}
 
 /* Pestañas */
 QTabWidget::pane {{ border: 1px solid {BORDE}; border-radius: 12px; background: {TARJETA}; top: -1px; }}
@@ -95,6 +104,9 @@ QTableWidget {{
     background: white; border: 1px solid {BORDE}; border-radius: 8px; gridline-color: #eef1f5;
     selection-background-color: #fdf0d3; selection-color: {TEXTO};
 }}
+/* La fila elegida, dorada clara aunque la tabla no tenga el foco (el estilo de Windows 11 pinta una raya azul) */
+QTableView::item {{ padding: 0 4px; border: none; }}
+QTableView::item:selected {{ background: #fdf0d3; color: {TEXTO}; }}
 QHeaderView::section {{
     background: {FONDO}; color: {SUAVE}; border: none; border-bottom: 1px solid {BORDE};
     padding: 6px 8px; font-weight: 600;

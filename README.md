@@ -43,6 +43,14 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 <td align="center"><sub>Cobro por familia: varios hijos y meses en un recibo, con abonos y cambio</sub></td>
 <td align="center"><sub>Jugadores: búsqueda, categoría por año y alerta del certificado médico</sub></td>
 </tr>
+<tr>
+<td><img src="docs/capturas/avisos.png" alt="Avisos por WhatsApp"></td>
+<td><img src="docs/capturas/avisos_plantillas.png" alt="Plantillas de los avisos"></td>
+</tr>
+<tr>
+<td align="center"><sub>Avisos por WhatsApp: a quién le toca y el mensaje listo para enviar</sub></td>
+<td align="center"><sub>Plantillas editables con vista previa</sub></td>
+</tr>
 </table>
 
 ## Qué incluye
@@ -55,7 +63,7 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 | 4 | Recibos de pago | Folio consecutivo `0001/26`, hoja carta con copia para el tutor y la administración, PDF | ✅ |
 | 5 | Buscador | Por nombre, número de jugador, teléfono o folio | ✅ |
 | 6 | Dashboard de inicio | Cobrado y pendiente del mes, avance por categoría, vencimientos y adeudos | ✅ |
-| 7 | Avisos por WhatsApp | Recordatorio antes del vencimiento y aviso de adeudo con el mensaje ya escrito | ⏳ |
+| 7 | Avisos por WhatsApp | Recordatorio antes del vencimiento y aviso de adeudo con el mensaje ya escrito | ✅ |
 | 8 | Uniformes y cargos extra | Pedidos con talla, abonos y entrega | ⏳ |
 | 9 | Inventario de utilería | Existencias, préstamos y alerta de faltantes | ⏳ |
 | 10 | Reportes | Ingresos, morosos, becados, altas y bajas, corte de caja; en Excel y PDF | ⏳ |

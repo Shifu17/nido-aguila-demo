@@ -36,6 +36,11 @@ def abrir_archivo(ruta: Path) -> None:
     QDesktopServices.openUrl(QUrl.fromLocalFile(str(ruta)))
 
 
+def abrir_enlace(url: str) -> bool:
+    """Abre una dirección de internet (por ejemplo, wa.me) con el programa que tenga Windows para ella."""
+    return QDesktopServices.openUrl(QUrl(url, QUrl.ParsingMode.StrictMode))
+
+
 # --- Hoja con dos recibos (media carta cada uno) -------------------------------------------
 
 MARGEN_RECIBO_MM = 10

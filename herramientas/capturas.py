@@ -21,9 +21,10 @@ from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 from nido_aguila.datos.conexion import abrir  # noqa: E402
 from nido_aguila.servicios import ajustes, ficha_medica, usuarios  # noqa: E402
 from nido_aguila.servicios import cargos as cg  # noqa: E402
-from nido_aguila.servicios import cobros  # noqa: E402
+from nido_aguila.servicios import avisos, cobros  # noqa: E402
 from nido_aguila.servicios import jugadores as jug  # noqa: E402
 from nido_aguila.servicios.privacidad import html_aviso  # noqa: E402
+from nido_aguila.ui import avisos as ui_avisos  # noqa: E402
 from nido_aguila.ui import cargos as ui_cargos  # noqa: E402
 from nido_aguila.ui import cobro as ui_cobro  # noqa: E402
 from nido_aguila.ui import jugadores as ui_jug  # noqa: E402
@@ -172,6 +173,25 @@ def main() -> None:
     guardar(v, salida, "28_busqueda")
     v.buscador.setText("0001/26")
     guardar(v, salida, "29_busqueda_folio")
+
+    # Avisos por WhatsApp (el enlace no se abre: solo se anota como enviado)
+    ui_avisos.abrir_enlace = lambda _url: True
+    v.ir("avisos")
+    enviar = v.avisos.enviar
+    enviar.dias.setValue(7)
+    enviar.tabla.selectRow(0)
+    guardar(v, salida, "30_avisos_recordatorio")
+    v.avisos.mostrar("adeudo")
+    enviar.tabla.selectRow(0)
+    enviar.editor._abrir()
+    guardar(v, salida, "31_avisos_adeudo")
+    v.avisos.pestanas.setCurrentWidget(v.avisos.enviados)
+    v.avisos.enviados.tabla.selectRow(0)
+    guardar(v, salida, "32_avisos_enviados")
+    v.avisos.pestanas.setCurrentWidget(v.avisos.plantillas)
+    guardar(v, salida, "33_avisos_plantillas")
+    a = avisos.pendientes(con, "adeudo")[0]
+    guardar(ui_avisos.DialogoAviso(v, con, admin, a), salida, "34_aviso_desde_inicio")
     con.close()
 
 

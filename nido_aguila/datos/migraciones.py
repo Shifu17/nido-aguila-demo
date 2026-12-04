@@ -266,8 +266,25 @@ BEGIN SELECT RAISE(ABORT, 'Un cargo cancelado no se puede reactivar ni cambiar.'
 CREATE INDEX ix_cargos_periodo ON cargos (periodo);
 """
 
+M004_AVISOS = """
+-- Avisos por WhatsApp que se abrieron con el mensaje listo (para saber a quién ya se le avisó).
+CREATE TABLE avisos (
+  id INTEGER PRIMARY KEY,
+  fecha TEXT NOT NULL,
+  tutor_id INTEGER NOT NULL REFERENCES tutores(id),
+  tipo TEXT NOT NULL CHECK (tipo IN ('recordatorio', 'adeudo')),
+  telefono TEXT NOT NULL,
+  total INTEGER NOT NULL CHECK (total >= 0),   -- centavos que decía el mensaje
+  mensaje TEXT NOT NULL,
+  usuario_id INTEGER REFERENCES usuarios(id)
+);
+CREATE INDEX ix_avisos_tutor ON avisos (tutor_id, tipo);
+CREATE INDEX ix_avisos_fecha ON avisos (fecha);
+"""
+
 MIGRACIONES: list[tuple[int, str, str]] = [
     (1, "inicial", M001_INICIAL),
     (2, "segundo teléfono del tutor", M002_TUTORES),
     (3, "candados de cargos", M003_CARGOS),
+    (4, "avisos por WhatsApp", M004_AVISOS),
 ]

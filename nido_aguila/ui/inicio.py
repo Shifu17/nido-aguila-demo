@@ -8,12 +8,13 @@ from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QHeaderView, QP
                                QTableWidget, QVBoxLayout, QWidget)
 
 from nido_aguila.servicios import cargos as cg
-from nido_aguila.servicios import ficha_medica, resumen
+from nido_aguila.servicios import avisos, ficha_medica, resumen
 from nido_aguila.servicios.ajustes import leer_general
 from nido_aguila.servicios.dinero import formato
 from nido_aguila.servicios.jugadores import buscar_jugadores, telefono_texto
 from nido_aguila.servicios.tiempo import MESES, fecha_corta, hoy
 from nido_aguila.servicios.usuarios import Sesion
+from nido_aguila.ui.avisos import DialogoAviso
 from nido_aguila.ui.comun import Navegador, aviso, boton, celda, dato_seleccionado, etiqueta, tabla
 from nido_aguila.ui.estilos import DORADO_OSCURO, ROJO
 
@@ -97,7 +98,7 @@ def _ajustar(t: QTableWidget) -> None:
     for col in range(t.columnCount()):
         if col not in estirar:
             t.resizeColumnToContents(col)
-            t.setColumnWidth(col, t.columnWidth(col) + 24)
+            t.setColumnWidth(col, t.columnWidth(col) + 12)
 
 
 class PaginaInicio(QWidget):
@@ -160,8 +161,11 @@ class PaginaInicio(QWidget):
         self.titulo_adeudos = etiqueta("Adeudos vencidos", "titulo2")
         encabezado = QHBoxLayout()
         encabezado.addWidget(self.titulo_adeudos, 1)
-        cobrar = boton("Cobrar")
+        whatsapp, cobrar = boton("WhatsApp"), boton("Cobrar")
+        whatsapp.setToolTip("Aviso de adeudo con el mensaje listo")
+        whatsapp.clicked.connect(lambda: self._whatsapp(self.adeudos, "adeudo"))
         cobrar.clicked.connect(lambda: self._cobrar(self.adeudos))
+        encabezado.addWidget(whatsapp)
         encabezado.addWidget(cobrar)
         panel.addLayout(encabezado)
         self.adeudos = _tabla_panel(["Tutor", "Hijos", "Teléfono", "Debe", "Desde"], estirar=(0,))
@@ -173,8 +177,11 @@ class PaginaInicio(QWidget):
         self.titulo_proximos = etiqueta("", "titulo2")
         encabezado = QHBoxLayout()
         encabezado.addWidget(self.titulo_proximos, 1)
-        cobrar = boton("Cobrar")
+        whatsapp, cobrar = boton("WhatsApp"), boton("Cobrar")
+        whatsapp.setToolTip("Recordatorio de pago con el mensaje listo")
+        whatsapp.clicked.connect(lambda: self._whatsapp(self.proximos, "recordatorio"))
         cobrar.clicked.connect(lambda: self._cobrar(self.proximos))
+        encabezado.addWidget(whatsapp)
         encabezado.addWidget(cobrar)
         panel.addLayout(encabezado)
         self.proximos = _tabla_panel(["Tutor", "Hijos", "Teléfono", "Por pagar", "Vence"], estirar=(0,))
@@ -278,12 +285,28 @@ class PaginaInicio(QWidget):
             partes.append(f"{sin} sin certificado")
         self.titulo_certificados.setText(" · ".join(partes))
 
-    def _cobrar(self, t: QTableWidget) -> None:
+    def _familia(self, t: QTableWidget) -> resumen.AdeudoFamilia | None:
         a = dato_seleccionado(t)
         if not isinstance(a, resumen.AdeudoFamilia):
             aviso(self, "Primero elige una familia de la lista.")
+            return None
+        return a
+
+    def _cobrar(self, t: QTableWidget) -> None:
+        a = self._familia(t)
+        if a:
+            self.nav.cobrar_a(a.tutor_id)
+
+    def _whatsapp(self, t: QTableWidget, tipo: str) -> None:
+        a = self._familia(t)
+        if a is None:
             return
-        self.nav.cobrar_a(a.tutor_id)
+        pendiente = avisos.aviso_de(self.con, tipo, a.tutor_id, hoy())
+        if pendiente is not None:
+            self.mostrar_aviso(pendiente)
+
+    def mostrar_aviso(self, a: avisos.Aviso) -> None:
+        DialogoAviso(self, self.con, self.sesion, a).exec()
 
     def showEvent(self, evento) -> None:  # noqa: N802 (nombre de Qt)
         self.cargar()

@@ -13,6 +13,7 @@ from nido_aguila.recursos import ruta
 from nido_aguila.servicios import ajustes, usuarios
 from nido_aguila.servicios.usuarios import Sesion
 from nido_aguila.ui.ajustes import DialogoClave, PaginaAjustes
+from nido_aguila.ui.avisos import PaginaAvisos
 from nido_aguila.ui.busqueda import PaginaBusqueda
 from nido_aguila.ui.cargos import PaginaCargos
 from nido_aguila.ui.cobro import PaginaCobro
@@ -65,11 +66,13 @@ class VentanaPrincipal(QMainWindow):
         self.cobro = PaginaCobro(con, sesion)
         self.jugadores = PaginaJugadores(con, sesion)
         self.cargos = PaginaCargos(con, sesion)
+        self.avisos = PaginaAvisos(con, sesion)
         self.busqueda = PaginaBusqueda(con, sesion, self)
         self._seccion(menu, "inicio", "Inicio", self.inicio)
         self._seccion(menu, "cobro", "Cobrar", self.cobro)
         self._seccion(menu, "jugadores", "Jugadores", self.jugadores)
         self._seccion(menu, "cargos", "Cargos", self.cargos)
+        self._seccion(menu, "avisos", "Avisos", self.avisos)
         self.paginas.addWidget(self.busqueda)
         if sesion.es_admin:
             self._seccion(menu, "ajustes", "Ajustes", PaginaAjustes(con, sesion))

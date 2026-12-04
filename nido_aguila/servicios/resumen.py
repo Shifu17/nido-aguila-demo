@@ -124,10 +124,20 @@ def _por_familia(con: sqlite3.Connection, lista: list[cg.Cargo]) -> list[AdeudoF
     return resultado
 
 
+def cargos_vencidos(con: sqlite3.Connection, al: date) -> list[cg.Cargo]:
+    """Cargos con saldo cuya fecha de vencimiento ya pasó."""
+    return [c for c in cg.cargos_vigentes(con) if c.saldo and (v := _vence(c)) and v < al]
+
+
+def cargos_por_vencer(con: sqlite3.Connection, al: date, dias: int) -> list[cg.Cargo]:
+    """Cargos con saldo que vencen de `al` a `dias` días después (los dos incluidos)."""
+    limite = al + timedelta(days=dias)
+    return [c for c in cg.cargos_vigentes(con) if c.saldo and (v := _vence(c)) and al <= v <= limite]
+
+
 def adeudos_vencidos(con: sqlite3.Connection, al: date | None = None) -> list[AdeudoFamilia]:
     """Familias con algo vencido, de la que más debe a la que menos."""
-    al = al or hoy()
-    vencidos = [c for c in cg.cargos_vigentes(con) if c.saldo and (v := _vence(c)) and v < al]
+    vencidos = cargos_vencidos(con, al or hoy())
     return sorted(_por_familia(con, vencidos), key=lambda a: (-a.saldo, a.tutor))
 
 
@@ -136,6 +146,5 @@ def proximos_vencimientos(con: sqlite3.Connection, al: date | None = None,
     """Familias con cargos que vencen de hoy a `dias` días (por omisión, los días de aviso de Ajustes)."""
     al = al or hoy()
     dias = leer_general(con).dias_aviso if dias is None else dias
-    limite = al + timedelta(days=dias)
-    proximos = [c for c in cg.cargos_vigentes(con) if c.saldo and (v := _vence(c)) and al <= v <= limite]
+    proximos = cargos_por_vencer(con, al, dias)
     return sorted(_por_familia(con, proximos), key=lambda a: (a.desde, a.tutor))
