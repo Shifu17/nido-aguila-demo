@@ -13,6 +13,7 @@ from nido_aguila.recursos import ruta
 from nido_aguila.servicios import ajustes, usuarios
 from nido_aguila.servicios.usuarios import Sesion
 from nido_aguila.ui.ajustes import DialogoClave, PaginaAjustes
+from nido_aguila.ui.cargos import PaginaCargos
 from nido_aguila.ui.comun import boton, etiqueta, imagen
 from nido_aguila.ui.jugadores import PaginaJugadores
 
@@ -69,6 +70,7 @@ class VentanaPrincipal(QMainWindow):
 
         self._seccion(menu, "inicio", "Inicio", PaginaInicio(sesion))
         self._seccion(menu, "jugadores", "Jugadores", PaginaJugadores(con, sesion))
+        self._seccion(menu, "cargos", "Cargos", PaginaCargos(con, sesion))
         if sesion.es_admin:
             self._seccion(menu, "ajustes", "Ajustes", PaginaAjustes(con, sesion))
         menu.addStretch()

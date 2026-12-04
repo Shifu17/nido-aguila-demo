@@ -246,7 +246,28 @@ ALTER TABLE tutores ADD COLUMN telefono2 TEXT;
 CREATE INDEX ix_jugadores_categoria ON jugadores (categoria_id);
 """
 
+M003_CARGOS = """
+-- Quién canceló un cargo y cuándo (como en pagos).
+ALTER TABLE cargos ADD COLUMN fecha_cancelacion TEXT;
+ALTER TABLE cargos ADD COLUMN cancelado_por INTEGER REFERENCES usuarios(id);
+
+-- Un cargo registrado no se modifica: se cancela con motivo y se registra otro.
+CREATE TRIGGER cargos_no_se_modifican
+BEFORE UPDATE OF jugador_id, concepto_id, periodo, descripcion, importe, descuento, motivo_descuento,
+                 pagado_previo, vence, creado, creado_por ON cargos
+BEGIN SELECT RAISE(ABORT, 'Un cargo registrado no se modifica: se cancela y se registra otro.'); END;
+
+DROP TRIGGER cargos_cancelacion_definitiva;
+CREATE TRIGGER cargos_cancelacion_definitiva
+BEFORE UPDATE OF cancelado, motivo_cancelacion, fecha_cancelacion, cancelado_por ON cargos
+WHEN OLD.cancelado = 1
+BEGIN SELECT RAISE(ABORT, 'Un cargo cancelado no se puede reactivar ni cambiar.'); END;
+
+CREATE INDEX ix_cargos_periodo ON cargos (periodo);
+"""
+
 MIGRACIONES: list[tuple[int, str, str]] = [
     (1, "inicial", M001_INICIAL),
     (2, "segundo teléfono del tutor", M002_TUTORES),
+    (3, "candados de cargos", M003_CARGOS),
 ]

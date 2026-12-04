@@ -72,3 +72,18 @@ def cajero(con: sqlite3.Connection, admin):
     from nido_aguila.servicios import usuarios
     usuarios.crear_usuario(con, admin, "caja", "María Caja", "cajero", "cajera1")
     return usuarios.iniciar_sesion(con, "caja", "cajera1")
+
+
+@pytest.fixture(autouse=True)
+def ventanas_limpias():
+    """Destruye las ventanas que dejó cada prueba: si llegan vivas al cierre de Python, Qt aborta."""
+    yield
+    from PySide6.QtCore import QEvent
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance()
+    if not isinstance(app, QApplication):
+        return
+    for w in QApplication.topLevelWidgets():
+        w.close()
+        w.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

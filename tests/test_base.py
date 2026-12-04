@@ -150,6 +150,22 @@ def test_cargos_no_se_borran_y_cancelar_es_definitivo(con, datos):
         con.execute("UPDATE cargos SET cancelado=0 WHERE id=?", (datos["cargo"],))
 
 
+@pytest.mark.parametrize("campo, valor", [
+    ("importe", 1), ("descuento", 100), ("pagado_previo", 100), ("periodo", "2027-01"), ("vence", "2027-01-10"),
+    ("descripcion", "otra"), ("jugador_id", 1), ("motivo_descuento", "x"),
+])
+def test_cargos_no_se_modifican(con, datos, campo, valor):
+    with pytest.raises(sqlite3.IntegrityError, match="no se modifica"):
+        con.execute(f"UPDATE cargos SET {campo}=? WHERE id=?", (valor, datos["cargo"]))
+
+
+def test_cancelacion_de_cargo_guarda_quien_y_cuando(con, datos):
+    con.execute("UPDATE cargos SET cancelado=1, motivo_cancelacion='Error', fecha_cancelacion=?, cancelado_por=?"
+                " WHERE id=?", (AHORA, datos["usuario"], datos["cargo"]))
+    with pytest.raises(sqlite3.IntegrityError, match="no se puede reactivar"):
+        con.execute("UPDATE cargos SET motivo_cancelacion='otro' WHERE id=?", (datos["cargo"],))
+
+
 def test_mensualidad_del_mismo_mes_no_se_duplica(con, datos):
     sql = ("INSERT INTO cargos (jugador_id, concepto_id, periodo, descripcion, importe, creado)"
            " VALUES (?,?,'2026-12','Mensualidad Dic 2026',60000,?)")

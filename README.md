@@ -28,7 +28,15 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 
 <table>
 <tr>
-<td width="40%"><img src="docs/capturas/inscribir.png" alt="Inscribir jugador"></td>
+<td width="50%"><img src="docs/capturas/generar_cargos.png" alt="Generar mensualidades"></td>
+<td><img src="docs/capturas/estado_de_cuenta.png" alt="Estado de cuenta"></td>
+</tr>
+<tr>
+<td align="center"><sub>Mensualidades con descuento por hermanos y becas</sub></td>
+<td align="center"><sub>Estado de cuenta de la familia</sub></td>
+</tr>
+<tr>
+<td><img src="docs/capturas/inscribir.png" alt="Inscribir jugador"></td>
 <td><img src="docs/capturas/ajustes.png" alt="Ajustes: categorías y cuotas"></td>
 </tr>
 <tr>
@@ -51,7 +59,7 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 | 8 | Uniformes y cargos extra | Pedidos con talla, abonos y entrega | ⏳ |
 | 9 | Inventario de utilería | Existencias, préstamos y alerta de faltantes | ⏳ |
 | 10 | Reportes | Ingresos, morosos, becados, altas y bajas, corte de caja; en Excel y PDF | ⏳ |
-| 11 | Saldos iniciales | Captura de lo que cada jugador ya pagó en 2026 antes de usar el sistema | 🔨 |
+| 11 | Saldos iniciales | Captura de lo que cada jugador ya pagó en 2026 antes de usar el sistema | ✅ |
 | 12 | Instalador, actualizaciones y respaldos | Instalador para Windows, actualizaciones desde GitHub y respaldo diario a carpeta y USB | ⏳ |
 
 ✅ terminado · 🔨 en curso · ⏳ pendiente

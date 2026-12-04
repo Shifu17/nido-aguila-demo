@@ -69,6 +69,7 @@ QLineEdit, QSpinBox, QComboBox, QDateEdit {{
     selection-background-color: {DORADO};
 }}
 QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QDateEdit:focus {{ border: 1px solid {MARINO}; }}
+QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled {{ background: {FONDO}; color: #a9b1bd; }}
 
 /* Pestañas */
 QTabWidget::pane {{ border: 1px solid {BORDE}; border-radius: 12px; background: {TARJETA}; top: -1px; }}

@@ -14,14 +14,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from datetime import date  # noqa: E402
 
-from PySide6.QtCore import QSize  # noqa: E402
+from PySide6.QtCore import QEvent, QSize  # noqa: E402
 from PySide6.QtPdf import QPdfDocument  # noqa: E402
 from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 from nido_aguila.datos.conexion import abrir  # noqa: E402
 from nido_aguila.servicios import ajustes, ficha_medica, usuarios  # noqa: E402
+from nido_aguila.servicios import cargos as cg  # noqa: E402
 from nido_aguila.servicios import jugadores as jug  # noqa: E402
 from nido_aguila.servicios.privacidad import html_aviso  # noqa: E402
+from nido_aguila.ui import cargos as ui_cargos  # noqa: E402
 from nido_aguila.ui import jugadores as ui_jug  # noqa: E402
 from nido_aguila.ui.ajustes import DialogoCategoria  # noqa: E402
 from nido_aguila.ui.documentos import guardar_pdf  # noqa: E402
@@ -32,6 +34,7 @@ from nido_aguila.ui.ventana_principal import VentanaPrincipal  # noqa: E402
 
 def guardar(w: QWidget, salida: Path, nombre: str) -> None:
     w.show()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)   # widgets ya reemplazados
     QApplication.processEvents()
     w.grab().save(str(salida / f"{nombre}.png"))
     print(salida / f"{nombre}.png")
@@ -85,6 +88,37 @@ def main() -> None:
     documento.load(str(pdf))
     documento.render(0, QSize(850, 1100)).save(str(salida / "16_aviso_privacidad.png"))
     print(salida / "16_aviso_privacidad.png")
+
+    # Cargos: becas, saldos iniciales y la mensualidad del mes
+    mateo = jug.buscar_jugadores(con, "Mateo")[0].jugador.id
+    cg.asignar_beca(con, admin, mateo, 5000, "Buen promedio escolar", "2026-09")
+    luis_id = luis.jugador.id
+    filas = [cg.SaldoInicial("mensualidad", f"2026-{m:02d}", p.neto)
+             for m, p in zip(range(2, 11), cg.propuestas_saldos(con, luis_id))]
+    filas.append(cg.SaldoInicial("mensualidad", "2026-11", 20000))
+    cg.capturar_saldos(con, admin, luis_id, filas)
+    v.ir("cargos")
+    pagina_c = v.paginas.currentWidget()
+    assert isinstance(pagina_c, ui_cargos.PaginaCargos)
+    guardar(v, salida, "17_generar_cargos")
+    cg.generar(con, admin, "mensualidad", cg.periodo_de(date.today()))
+    uniforme = cg.concepto_de_tipo(con, "uniforme")
+    assert uniforme.id is not None
+    cg.agregar_cargo(con, admin, luis_id, uniforme.id, 45000, "Talla 10")
+    pagina_c.pestanas.setCurrentIndex(1)
+    pagina_c.cuenta.tutor.cargar(ana.id)
+    pagina_c.cuenta.cargar()
+    guardar(v, salida, "18_estado_de_cuenta")
+    guardar(ui_cargos.DialogoCargo(v, con, admin, ana.id or 0), salida, "19_agregar_cargo")
+    assert pagina_c.becas is not None and pagina_c.saldos is not None
+    pagina_c.pestanas.setCurrentIndex(2)
+    pagina_c.becas.cargar()
+    guardar(v, salida, "20_becas")
+    pagina_c.pestanas.setCurrentIndex(3)
+    sofia = jug.buscar_jugadores(con, "Sofía")[0].jugador.id
+    pagina_c.saldos.jugador.cargar()
+    pagina_c.saldos.jugador.setCurrentIndex(pagina_c.saldos.jugador.findData(sofia))
+    guardar(v, salida, "21_saldos_iniciales")
     con.close()
 
 
