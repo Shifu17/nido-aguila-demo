@@ -23,25 +23,25 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 > [!NOTE]
 > El sistema se está construyendo de cero. El alcance, las etapas y el avance están en **[PLAN.md](PLAN.md)**.
 
-<p align="center"><img src="docs/capturas/jugadores.png" alt="Lista de jugadores" width="90%"></p>
-<p align="center"><sub>Jugadores: búsqueda, categoría por año y alerta del certificado médico</sub></p>
+<p align="center"><img src="docs/capturas/cobrar.png" alt="Cobrar a una familia" width="90%"></p>
+<p align="center"><sub>Cobro por familia: varios hijos y meses en un recibo, con abonos y cambio</sub></p>
 
 <table>
 <tr>
-<td width="50%"><img src="docs/capturas/generar_cargos.png" alt="Generar mensualidades"></td>
-<td><img src="docs/capturas/estado_de_cuenta.png" alt="Estado de cuenta"></td>
+<td width="50%"><img src="docs/capturas/recibo.png" alt="Recibo de pago"></td>
+<td><img src="docs/capturas/recibos.png" alt="Recibos"></td>
+</tr>
+<tr>
+<td align="center"><sub>Recibo en hoja carta: original para el tutor y copia para el club</sub></td>
+<td align="center"><sub>Recibos con folio, reimpresión y cancelación con motivo</sub></td>
+</tr>
+<tr>
+<td><img src="docs/capturas/generar_cargos.png" alt="Generar mensualidades"></td>
+<td><img src="docs/capturas/jugadores.png" alt="Lista de jugadores"></td>
 </tr>
 <tr>
 <td align="center"><sub>Mensualidades con descuento por hermanos y becas</sub></td>
-<td align="center"><sub>Estado de cuenta de la familia</sub></td>
-</tr>
-<tr>
-<td><img src="docs/capturas/inscribir.png" alt="Inscribir jugador"></td>
-<td><img src="docs/capturas/ajustes.png" alt="Ajustes: categorías y cuotas"></td>
-</tr>
-<tr>
-<td align="center"><sub>Inscripción: calcula la categoría y sigue con el siguiente hermano</sub></td>
-<td align="center"><sub>Ajustes: categorías y cuotas</sub></td>
+<td align="center"><sub>Jugadores: búsqueda, categoría por año y alerta del certificado médico</sub></td>
 </tr>
 </table>
 
@@ -51,8 +51,8 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 |:-:|---|---|:-:|
 | 1 | Diseño y base de datos | Estructura de la información, candados para que el dinero nunca se borre | ✅ |
 | 2 | Tutores, jugadores y categorías | Un tutor con varios hijos, ficha médica, categorías por año, altas, bajas y reingresos | ✅ |
-| 3 | Pagos y mensualidades | Inscripción, abonos, becas y descuento por hermanos; un cobro cubre varios hijos y meses | 🔨 |
-| 4 | Recibos de pago | Folio consecutivo `0001/26`, hoja carta con copia para el tutor y la administración, PDF | ⏳ |
+| 3 | Pagos y mensualidades | Inscripción, abonos, becas y descuento por hermanos; un cobro cubre varios hijos y meses | ✅ |
+| 4 | Recibos de pago | Folio consecutivo `0001/26`, hoja carta con copia para el tutor y la administración, PDF | ✅ |
 | 5 | Buscador | Por nombre, número de jugador, teléfono o folio | ⏳ |
 | 6 | Dashboard de inicio | Cobrado y pendiente del mes, avance por categoría, vencimientos y adeudos | ⏳ |
 | 7 | Avisos por WhatsApp | Recordatorio antes del vencimiento y aviso de adeudo con el mensaje ya escrito | ⏳ |

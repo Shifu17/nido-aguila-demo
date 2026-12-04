@@ -103,11 +103,11 @@ QComboBox::down-arrow {{ image: url({_IMG}/flecha_abajo.svg); width: 10px; heigh
 
 /* Casillas */
 QCheckBox {{ spacing: 8px; }}
-QCheckBox::indicator {{
+QCheckBox::indicator, QTableView::indicator {{
     width: 16px; height: 16px; border: 1px solid #b8c1ce; border-radius: 4px; background: white;
 }}
-QCheckBox::indicator:hover {{ border-color: {MARINO}; }}
-QCheckBox::indicator:checked {{
+QCheckBox::indicator:hover, QTableView::indicator:hover {{ border-color: {MARINO}; }}
+QCheckBox::indicator:checked, QTableView::indicator:checked {{
     background: {MARINO}; border-color: {MARINO}; image: url({_IMG}/palomita.svg);
 }}
 QCheckBox::indicator:disabled {{ background: {FONDO}; }}

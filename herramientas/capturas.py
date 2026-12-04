@@ -14,16 +14,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from datetime import date  # noqa: E402
 
-from PySide6.QtCore import QEvent, QSize  # noqa: E402
+from PySide6.QtCore import QEvent, QSize, Qt  # noqa: E402
 from PySide6.QtPdf import QPdfDocument  # noqa: E402
 from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 from nido_aguila.datos.conexion import abrir  # noqa: E402
 from nido_aguila.servicios import ajustes, ficha_medica, usuarios  # noqa: E402
 from nido_aguila.servicios import cargos as cg  # noqa: E402
+from nido_aguila.servicios import cobros  # noqa: E402
 from nido_aguila.servicios import jugadores as jug  # noqa: E402
 from nido_aguila.servicios.privacidad import html_aviso  # noqa: E402
 from nido_aguila.ui import cargos as ui_cargos  # noqa: E402
+from nido_aguila.ui import cobro as ui_cobro  # noqa: E402
 from nido_aguila.ui import jugadores as ui_jug  # noqa: E402
 from nido_aguila.ui.ajustes import DialogoCategoria  # noqa: E402
 from nido_aguila.ui.documentos import guardar_pdf  # noqa: E402
@@ -119,6 +121,45 @@ def main() -> None:
     pagina_c.saldos.jugador.cargar()
     pagina_c.saldos.jugador.setCurrentIndex(pagina_c.saldos.jugador.findData(sofia))
     guardar(v, salida, "21_saldos_iniciales")
+
+    # Cobro: Ana paga lo de dos hijos y abona al tercero
+    v.ir("cobro")
+    pagina_k = v.paginas.currentWidget()
+    assert isinstance(pagina_k, ui_cobro.PaginaCobro)
+    k = pagina_k.cobrar
+    k.tutor.setCurrentIndex(k.tutor.findData(ana.id))
+    for i in range(k.tabla.rowCount() - 1):
+        if i == 1:
+            continue          # el uniforme se paga después
+        item = k.tabla.item(i, 0)
+        assert item is not None
+        item.setCheckState(Qt.CheckState.Checked)
+    ultimo = k.tabla.rowCount() - 1
+    k.campo(ultimo).setText("$200.00")
+    k.campo(ultimo).textEdited.emit("$200.00")
+    k.recibido.setText(f"{(k._suma() or 0) // 100 + 100}")
+    guardar(v, salida, "22_cobrar")
+    abonos = k.leer()
+    pago = cobros.cobrar(con, usuarios.iniciar_sesion(con, "maria", "cajera1"), ana.id or 0, abonos, "efectivo")
+    guardar(ui_cobro.DialogoRecibo(v, con, admin, pago, nuevo=True), salida, "23_recibo_nuevo")
+    jose = jug.listar_tutores(con, "José")[0].tutor
+    adeudos = cobros.adeudos_de_tutor(con, jose.id or 0)
+    otro = cobros.cobrar(con, admin, jose.id or 0, {adeudos[0].id: adeudos[0].saldo}, "transferencia", "SPEI 4471")
+    cobros.cancelar_recibo(con, admin, otro, "Era efectivo, no transferencia")
+    cobros.cobrar(con, admin, jose.id or 0, {adeudos[0].id: adeudos[0].saldo}, "efectivo")
+    k.cargar()
+    pagina_k.pestanas.setCurrentIndex(1)
+    guardar(v, salida, "24_recibos")
+    guardar(ui_cobro.DialogoCancelarRecibo(v, con, admin, cobros.obtener_recibo(con, pago)), salida,
+            "25_cancelar_recibo")
+    d = ui_cobro.DialogoRecibo(v, con, admin, pago)
+    pdf = d.ruta_pdf()
+    from nido_aguila.ui.documentos import guardar_recibo_pdf
+    guardar_recibo_pdf(d.htmls, salida / "26_recibo.pdf")
+    documento = QPdfDocument()
+    documento.load(str(salida / "26_recibo.pdf"))
+    documento.render(0, QSize(850, 1100)).save(str(salida / "26_recibo.png"))
+    print(salida / "26_recibo.png", pdf.name)
     con.close()
 
 

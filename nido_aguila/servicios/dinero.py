@@ -78,3 +78,57 @@ def porcentaje_texto(centesimas: int) -> str:
     if resto == 0:
         return f"{enteros}%"
     return f"{enteros}.{resto:02d}".rstrip("0") + "%"
+
+
+# --- Cantidad con letra (recibos) -------------------------------------------------------------
+
+_UNIDADES = ["cero", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once",
+             "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte",
+             "veintiún", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete",
+             "veintiocho", "veintinueve"]
+_DECENAS = {3: "treinta", 4: "cuarenta", 5: "cincuenta", 6: "sesenta", 7: "setenta", 8: "ochenta", 9: "noventa"}
+_CENTENAS = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos",
+             "setecientos", "ochocientos", "novecientos"]
+
+
+def _menor_de_mil(n: int) -> str:
+    if n == 100:
+        return "cien"
+    centenas, resto = divmod(n, 100)
+    partes = [_CENTENAS[centenas]] if centenas else []
+    if resto:
+        if resto < 30:
+            partes.append(_UNIDADES[resto])
+        else:
+            decenas, unidades = divmod(resto, 10)
+            partes.append(_DECENAS[decenas] + (f" y {_UNIDADES[unidades]}" if unidades else ""))
+    return " ".join(partes)
+
+
+def numero_con_letra(n: int) -> str:
+    """1140 → 'mil ciento cuarenta'; 21000 → 'veintiún mil' (forma que va antes de «pesos»)."""
+    if n == 0:
+        return "cero"
+    millones, resto = divmod(n, 1_000_000)
+    miles, unidades = divmod(resto, 1000)
+    partes = []
+    if millones:
+        partes.append("un millón" if millones == 1 else f"{numero_con_letra(millones)} millones")
+    if miles:
+        partes.append("mil" if miles == 1 else f"{_menor_de_mil(miles)} mil")
+    if unidades:
+        partes.append(_menor_de_mil(unidades))
+    return " ".join(partes)
+
+
+def con_letra(centavos: int) -> str:
+    """114000 → 'MIL CIENTO CUARENTA PESOS 00/100 M.N.' (como en los recibos en México)."""
+    pesos, cent = divmod(centavos, 100)
+    texto = numero_con_letra(pesos)
+    if pesos == 1:
+        moneda = "peso"
+    elif pesos and pesos % 1_000_000 == 0:
+        moneda = "de pesos"
+    else:
+        moneda = "pesos"
+    return f"{texto} {moneda} {cent:02d}/100 M.N.".upper()
