@@ -160,6 +160,18 @@ def main() -> None:
     documento.load(str(salida / "26_recibo.pdf"))
     documento.render(0, QSize(850, 1100)).save(str(salida / "26_recibo.png"))
     print(salida / "26_recibo.png", pdf.name)
+
+    # Inicio con datos: el mes pasado quedó con adeudos vencidos
+    cg.generar(con, admin, "mensualidad", cg.sumar_meses(cg.periodo_de(date.today()), -1))
+    v.ir("inicio")
+    guardar(v, salida, "27_inicio")
+    v.resize(1366, 1000)
+    guardar(v, salida, "27_inicio_completo")
+    v.resize(1366, 768)
+    v.buscador.setText("López")
+    guardar(v, salida, "28_busqueda")
+    v.buscador.setText("0001/26")
+    guardar(v, salida, "29_busqueda_folio")
     con.close()
 
 

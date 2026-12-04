@@ -16,8 +16,9 @@ pyright                                  # tipos (lee [tool.pyright] de pyprojec
 - `nido_aguila/datos/`: `conexion.py` (ruta de datos, `abrir()`, `transaccion()`) y `migraciones.py`.
 - `nido_aguila/servicios/`: toda la lógica, **sin importar Qt**. Aquí van las reglas de dinero.
 - `nido_aguila/ui/`: pantallas PySide6; solo muestran datos y llaman a servicios. `estilos.py` tiene la paleta (marino `#13294b`, dorado `#e8a823`) y el QSS; `comun.py` los diálogos `Formulario`, `CampoDinero` y helpers de tablas.
-- Servicios actuales: `usuarios`, `ajustes`, `jugadores` (tutores, hijos, bajas, búsqueda sin acentos), `ficha_medica`, `cargos` (becas, descuentos, generación de mensualidades, estado de cuenta, saldos iniciales), `cobros` (cobro con abonos, folio, recibos, cancelación), `recibos` (HTML de las dos copias del recibo), `privacidad` (HTML del aviso), `tiempo` (fechas `dd/mm/aaaa` ↔ ISO). `ui/documentos.py` convierte HTML en PDF carta y dibuja la hoja de recibos (media carta por copia) igual en PDF, impresora y vista previa.
+- Servicios actuales: `usuarios`, `ajustes`, `jugadores` (tutores, hijos, bajas, búsqueda sin acentos), `ficha_medica`, `cargos` (becas, descuentos, generación de mensualidades, estado de cuenta, saldos iniciales), `cobros` (cobro con abonos, folio, recibos, cancelación), `recibos` (HTML de las dos copias del recibo), `resumen` (cifras y listas del inicio), `buscador` (caja de búsqueda de la barra lateral), `privacidad` (HTML del aviso), `tiempo` (fechas `dd/mm/aaaa` ↔ ISO). `ui/documentos.py` convierte HTML en PDF carta y dibuja la hoja de recibos (media carta por copia) igual en PDF, impresora y vista previa.
 - Servicios: cada función que cambia datos recibe la `Sesion` (`por`), valida, usa `transaccion()` y registra en `bitacora`. Los errores para el usuario son `ErrorUsuario` / `ErrorPermiso` (`servicios/errores.py`).
+- Saltos entre pantallas (inicio y buscador → cobrar, estado de cuenta, jugadores): métodos de `VentanaPrincipal` descritos por el protocolo `comun.Navegador`.
 - `tests/`: pytest. `conftest.py` aísla los datos con `NIDO_CARPETA` y da las fixtures `con` y `datos`.
 
 ## Reglas que no se rompen

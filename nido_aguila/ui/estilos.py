@@ -35,6 +35,11 @@ QMainWindow, QDialog, #pagina {{ background: {FONDO}; }}
 #barraLateral QPushButton:hover {{ background: {MARINO_2}; color: white; }}
 #barraLateral QPushButton:checked {{ background: {DORADO}; color: {MARINO}; font-weight: 700; }}
 #usuarioActual {{ color: #c9d3e3; font-size: 9pt; }}
+#barraLateral QLineEdit#buscadorGlobal {{
+    background: {MARINO_2}; color: white; border: 1px solid #2f4a78; border-radius: 8px; padding: 7px 10px;
+    selection-background-color: {DORADO}; selection-color: {MARINO};
+}}
+#barraLateral QLineEdit#buscadorGlobal:focus {{ border-color: {DORADO}; }}
 
 /* Encabezados */
 #titulo {{ font-size: 18pt; font-weight: 700; color: {MARINO}; }}
@@ -50,6 +55,12 @@ QMainWindow, QDialog, #pagina {{ background: {FONDO}; }}
 
 /* Tarjetas */
 #tarjeta {{ background: {TARJETA}; border: 1px solid {BORDE}; border-radius: 12px; }}
+#cifra {{ font-size: 18pt; font-weight: 700; color: {MARINO}; }}
+#cifraRoja {{ font-size: 18pt; font-weight: 700; color: {ROJO}; }}
+#avisoInicio {{ background: #fff6e0; border: 1px solid #f3d58a; border-radius: 10px; }}
+#avisoInicio QLabel {{ color: #7a4f07; font-weight: 600; }}
+QProgressBar {{ background: #e9edf2; border: none; border-radius: 4px; max-height: 8px; min-height: 8px; }}
+QProgressBar::chunk {{ background: {DORADO}; border-radius: 4px; }}
 
 /* Botones */
 QPushButton {{

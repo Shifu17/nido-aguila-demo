@@ -4,8 +4,8 @@ from __future__ import annotations
 import sqlite3
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (QButtonGroup, QHBoxLayout, QMainWindow, QPushButton, QStackedWidget,
+from PySide6.QtGui import QIcon, QKeySequence, QShortcut
+from PySide6.QtWidgets import (QButtonGroup, QHBoxLayout, QLineEdit, QMainWindow, QPushButton, QStackedWidget,
                                QVBoxLayout, QWidget)
 
 from nido_aguila import __version__
@@ -13,32 +13,12 @@ from nido_aguila.recursos import ruta
 from nido_aguila.servicios import ajustes, usuarios
 from nido_aguila.servicios.usuarios import Sesion
 from nido_aguila.ui.ajustes import DialogoClave, PaginaAjustes
+from nido_aguila.ui.busqueda import PaginaBusqueda
 from nido_aguila.ui.cargos import PaginaCargos
 from nido_aguila.ui.cobro import PaginaCobro
 from nido_aguila.ui.comun import boton, etiqueta, imagen
+from nido_aguila.ui.inicio import PaginaInicio
 from nido_aguila.ui.jugadores import PaginaJugadores
-
-
-class PaginaInicio(QWidget):
-    """Provisional: el dashboard (cobrado, pendiente, vencimientos) llega en la semana 2."""
-
-    def __init__(self, sesion: Sesion) -> None:
-        super().__init__()
-        self.setObjectName("pagina")
-        caja = QVBoxLayout(self)
-        caja.setContentsMargins(32, 28, 32, 28)
-        caja.addWidget(etiqueta(f"Hola, {sesion.nombre.split()[0]}", "titulo"))
-        caja.addWidget(etiqueta(f"Entraste como {usuarios.ROLES[sesion.rol].lower()}.", "subtitulo"))
-        tarjeta = QWidget()
-        tarjeta.setObjectName("tarjeta")
-        interior = QVBoxLayout(tarjeta)
-        interior.setContentsMargins(20, 18, 20, 18)
-        interior.addWidget(etiqueta("Aquí aparecerá el resumen del mes", "titulo2"))
-        interior.addWidget(etiqueta("Cobrado y pendiente, avance por categoría, próximos vencimientos y adeudos.",
-                                    "ayuda"))
-        caja.addSpacing(12)
-        caja.addWidget(tarjeta)
-        caja.addStretch()
 
 
 class VentanaPrincipal(QMainWindow):
@@ -67,12 +47,30 @@ class VentanaPrincipal(QMainWindow):
         nombre = etiqueta(club, "nombreClub")
         nombre.setAlignment(Qt.AlignmentFlag.AlignCenter)
         menu.addWidget(nombre)
-        menu.addSpacing(18)
+        menu.addSpacing(14)
+        self.buscador = QLineEdit()
+        self.buscador.setObjectName("buscadorGlobal")
+        self.buscador.setPlaceholderText("Buscar…  (Ctrl+B)")
+        self.buscador.setClearButtonEnabled(True)
+        self.buscador.setToolTip("Nombre, número de jugador, teléfono o folio")
+        self.buscador.textChanged.connect(self._buscar)
+        self.buscador.returnPressed.connect(lambda: self._buscar(self.buscador.text()))
+        menu.addWidget(self.buscador)
+        menu.addSpacing(10)
+        for tecla in ("Ctrl+B", "Ctrl+F"):
+            atajo = QShortcut(QKeySequence(tecla), self)
+            atajo.activated.connect(self._enfocar_buscador)
 
-        self._seccion(menu, "inicio", "Inicio", PaginaInicio(sesion))
-        self._seccion(menu, "cobro", "Cobrar", PaginaCobro(con, sesion))
-        self._seccion(menu, "jugadores", "Jugadores", PaginaJugadores(con, sesion))
-        self._seccion(menu, "cargos", "Cargos", PaginaCargos(con, sesion))
+        self.inicio = PaginaInicio(con, sesion, self)
+        self.cobro = PaginaCobro(con, sesion)
+        self.jugadores = PaginaJugadores(con, sesion)
+        self.cargos = PaginaCargos(con, sesion)
+        self.busqueda = PaginaBusqueda(con, sesion, self)
+        self._seccion(menu, "inicio", "Inicio", self.inicio)
+        self._seccion(menu, "cobro", "Cobrar", self.cobro)
+        self._seccion(menu, "jugadores", "Jugadores", self.jugadores)
+        self._seccion(menu, "cargos", "Cargos", self.cargos)
+        self.paginas.addWidget(self.busqueda)
         if sesion.es_admin:
             self._seccion(menu, "ajustes", "Ajustes", PaginaAjustes(con, sesion))
         menu.addStretch()
@@ -105,6 +103,42 @@ class VentanaPrincipal(QMainWindow):
 
     def ir(self, clave: str) -> None:
         self.botones[clave].click()
+
+    # --- Buscador y saltos entre pantallas (los usan el inicio y el buscador) ---
+
+    def _enfocar_buscador(self) -> None:
+        self.buscador.setFocus()
+        self.buscador.selectAll()
+
+    def _buscar(self, texto: str) -> None:
+        if not texto.strip():
+            return
+        self.busqueda.buscar(texto)
+        if self.paginas.currentWidget() is not self.busqueda:
+            self.grupo.setExclusive(False)        # ningún botón del menú queda marcado
+            for b in self.grupo.buttons():
+                b.setChecked(False)
+            self.grupo.setExclusive(True)
+            self.paginas.setCurrentWidget(self.busqueda)
+
+    def cobrar_a(self, tutor_id: int) -> None:
+        self.ir("cobro")
+        self.cobro.pestanas.setCurrentWidget(self.cobro.cobrar)
+        selector = self.cobro.cobrar.tutor
+        selector.setCurrentIndex(selector.findData(tutor_id))
+
+    def estado_de_cuenta(self, tutor_id: int) -> None:
+        self.ir("cargos")
+        self.cargos.pestanas.setCurrentWidget(self.cargos.cuenta)
+        selector = self.cargos.cuenta.tutor
+        selector.setCurrentIndex(selector.findData(tutor_id))
+
+    def ver_jugador(self, texto: str) -> None:
+        self.ir("jugadores")
+        pestana = self.jugadores.jugadores
+        self.jugadores.pestanas.setCurrentWidget(pestana)
+        pestana.estado.setCurrentIndex(pestana.estado.findData(None))
+        pestana.buscar.setText(texto)
 
     def _mi_clave(self) -> None:
         DialogoClave(self, self.con, self.sesion, self.sesion.id, self.sesion.nombre).exec()

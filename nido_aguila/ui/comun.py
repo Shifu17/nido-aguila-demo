@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Protocol
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPixmap
@@ -11,6 +12,18 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QHBoxLayo
 from nido_aguila.servicios.dinero import a_centavos, formato
 from nido_aguila.servicios.errores import ErrorUsuario
 from nido_aguila.servicios.tiempo import leer_fecha
+
+
+class Navegador(Protocol):
+    """Lo que la ventana principal ofrece para saltar de una pantalla a otra (inicio y buscador)."""
+
+    def ir(self, clave: str) -> None: ...
+
+    def cobrar_a(self, tutor_id: int) -> None: ...
+
+    def estado_de_cuenta(self, tutor_id: int) -> None: ...
+
+    def ver_jugador(self, texto: str) -> None: ...
 
 
 def error(padre: QWidget | None, mensaje: str) -> None:

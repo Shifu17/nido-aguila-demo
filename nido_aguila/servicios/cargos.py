@@ -318,6 +318,7 @@ class Cargo:
     vence: str | None
     cancelado: bool
     motivo_cancelacion: str | None
+    tutor_id: int = 0
 
     @property
     def neto(self) -> int:
@@ -342,7 +343,7 @@ class Cargo:
 
 
 _SQL_CARGOS = """
-SELECT c.*, j.nombre AS jugador, j.numero, co.nombre AS concepto, co.tipo,
+SELECT c.*, j.nombre AS jugador, j.numero, j.tutor_id, co.nombre AS concepto, co.tipo,
        COALESCE((SELECT SUM(a.monto) FROM aplicaciones a JOIN pagos p ON p.id=a.pago_id
                  WHERE a.cargo_id=c.id AND p.cancelado=0), 0) AS pagado
 FROM cargos c JOIN jugadores j ON j.id=c.jugador_id JOIN conceptos co ON co.id=c.concepto_id
@@ -352,7 +353,7 @@ FROM cargos c JOIN jugadores j ON j.id=c.jugador_id JOIN conceptos co ON co.id=c
 def _cargo(f: sqlite3.Row) -> Cargo:
     return Cargo(f["id"], f["jugador_id"], f["numero"], f["jugador"], f["concepto"], f["tipo"], f["periodo"],
                  f["descripcion"], f["importe"], f["descuento"], f["motivo_descuento"], f["pagado_previo"],
-                 f["pagado"], f["vence"], bool(f["cancelado"]), f["motivo_cancelacion"])
+                 f["pagado"], f["vence"], bool(f["cancelado"]), f["motivo_cancelacion"], f["tutor_id"])
 
 
 def _listar(con: sqlite3.Connection, donde: str, valor: int, incluir_cancelados: bool) -> list[Cargo]:
@@ -367,6 +368,11 @@ def cargos_de_tutor(con: sqlite3.Connection, tutor_id: int, incluir_cancelados: 
 
 def cargos_de_jugador(con: sqlite3.Connection, jugador_id: int, incluir_cancelados: bool = False) -> list[Cargo]:
     return _listar(con, "c.jugador_id", jugador_id, incluir_cancelados)
+
+
+def cargos_vigentes(con: sqlite3.Connection) -> list[Cargo]:
+    """Todos los cargos sin cancelar (para el inicio y los reportes)."""
+    return [_cargo(f) for f in con.execute(_SQL_CARGOS + " WHERE c.cancelado=0 ORDER BY c.vence, c.id")]
 
 
 def obtener_cargo(con: sqlite3.Connection, cargo_id: int) -> Cargo:
