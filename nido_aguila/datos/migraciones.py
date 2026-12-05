@@ -282,9 +282,83 @@ CREATE INDEX ix_avisos_tutor ON avisos (tutor_id, tipo);
 CREATE INDEX ix_avisos_fecha ON avisos (fecha);
 """
 
+M005_UNIFORMES_UTILERIA = """
+-- Uniformes: cada pedido tiene su cargo (se cobra en Cobrar, con abonos) y se marca al entregarlo.
+-- Si el cargo se cancela, el pedido queda cancelado.
+CREATE TABLE pedidos_uniforme (
+  id INTEGER PRIMARY KEY,
+  jugador_id INTEGER NOT NULL REFERENCES jugadores(id),
+  cargo_id INTEGER NOT NULL UNIQUE REFERENCES cargos(id),
+  prenda TEXT NOT NULL,            -- nombre del concepto cuando se pidió
+  talla TEXT NOT NULL,
+  cantidad INTEGER NOT NULL DEFAULT 1 CHECK (cantidad > 0),
+  numero_playera TEXT,
+  notas TEXT,
+  creado TEXT NOT NULL,
+  creado_por INTEGER REFERENCES usuarios(id),
+  entregado TEXT,                  -- fecha y hora de la entrega
+  entregado_por INTEGER REFERENCES usuarios(id)
+);
+CREATE INDEX ix_pedidos_jugador ON pedidos_uniforme (jugador_id);
+
+CREATE TRIGGER pedidos_entrega_definitiva BEFORE UPDATE OF entregado, entregado_por ON pedidos_uniforme
+WHEN OLD.entregado IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'Un uniforme entregado no se puede desmarcar.'); END;
+
+-- Utilería: la existencia es la suma de los movimientos; lo prestado, los préstamos sin devolver.
+CREATE TABLE articulos (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  minimo INTEGER NOT NULL DEFAULT 0 CHECK (minimo >= 0),
+  notas TEXT,
+  activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+  creado TEXT NOT NULL
+);
+
+CREATE TABLE prestamos (
+  id INTEGER PRIMARY KEY,
+  articulo_id INTEGER NOT NULL REFERENCES articulos(id),
+  cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+  a_quien TEXT NOT NULL,
+  fecha TEXT NOT NULL,
+  devolver_el TEXT,                -- fecha en que quedó de devolverlo (opcional)
+  notas TEXT,
+  usuario_id INTEGER REFERENCES usuarios(id),
+  devuelto TEXT,                   -- fecha y hora de la devolución
+  devueltos INTEGER,               -- piezas que regresaron; las demás se dan de baja
+  recibio_por INTEGER REFERENCES usuarios(id),
+  CHECK ((devuelto IS NULL AND devueltos IS NULL)
+         OR (devuelto IS NOT NULL AND devueltos BETWEEN 0 AND cantidad))
+);
+CREATE INDEX ix_prestamos_articulo ON prestamos (articulo_id);
+
+CREATE TABLE movimientos_inventario (
+  id INTEGER PRIMARY KEY,
+  articulo_id INTEGER NOT NULL REFERENCES articulos(id),
+  fecha TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('entrada', 'baja', 'ajuste', 'no_devuelto')),
+  cantidad INTEGER NOT NULL CHECK (cantidad <> 0),   -- positivo entra, negativo sale
+  motivo TEXT NOT NULL,
+  prestamo_id INTEGER REFERENCES prestamos(id),
+  usuario_id INTEGER REFERENCES usuarios(id)
+);
+CREATE INDEX ix_movimientos_articulo ON movimientos_inventario (articulo_id);
+
+CREATE TRIGGER movimientos_inventario_no_se_borran BEFORE DELETE ON movimientos_inventario
+BEGIN SELECT RAISE(ABORT, 'Los movimientos de utilería no se borran: se registra otro que lo corrija.'); END;
+
+CREATE TRIGGER movimientos_inventario_no_se_modifican BEFORE UPDATE ON movimientos_inventario
+BEGIN SELECT RAISE(ABORT, 'Los movimientos de utilería no se modifican: se registra otro que lo corrija.'); END;
+
+CREATE TRIGGER prestamos_devolucion_definitiva BEFORE UPDATE OF devuelto, devueltos, recibio_por ON prestamos
+WHEN OLD.devuelto IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'Una devolución registrada no se cambia.'); END;
+"""
+
 MIGRACIONES: list[tuple[int, str, str]] = [
     (1, "inicial", M001_INICIAL),
     (2, "segundo teléfono del tutor", M002_TUTORES),
     (3, "candados de cargos", M003_CARGOS),
     (4, "avisos por WhatsApp", M004_AVISOS),
+    (5, "uniformes y utilería", M005_UNIFORMES_UTILERIA),
 ]

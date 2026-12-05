@@ -166,10 +166,10 @@ class DialogoCargo(Formulario):
             self.jugador.addItem(f"{h.nombre} · #{h.numero}", h.id)
         self.concepto = QComboBox()
         for c in listar_conceptos(con, solo_activos=True):
-            if c.tipo != "mensualidad":
+            if c.tipo not in ("mensualidad", "uniforme"):      # los uniformes se piden en su sección
                 self.concepto.addItem(c.nombre, c)
         self.detalle = QLineEdit()
-        self.detalle.setPlaceholderText("Opcional: talla, destino del viaje…")
+        self.detalle.setPlaceholderText("Opcional: destino del viaje, torneo…")
         self.importe = CampoDinero()
         self.importe.setFixedWidth(160)
         self.anio = QSpinBox()
@@ -184,7 +184,7 @@ class DialogoCargo(Formulario):
         self.formulario.addRow("Año de la inscripción", self.anio)
         self.formulario.addRow("Vence", self.vence)
         self.formulario.addRow(etiqueta("Si el concepto tiene becas y descuento por hermanos, el descuento se "
-                                        "calcula solo.", "ayuda"))
+                                        "calcula solo. Los uniformes se piden en la sección Uniformes.", "ayuda"))
         self.concepto.currentIndexChanged.connect(self._concepto)
         self._concepto()
 

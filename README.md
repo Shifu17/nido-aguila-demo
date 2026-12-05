@@ -51,6 +51,14 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 <td align="center"><sub>Avisos por WhatsApp: a quién le toca y el mensaje listo para enviar</sub></td>
 <td align="center"><sub>Plantillas editables con vista previa</sub></td>
 </tr>
+<tr>
+<td><img src="docs/capturas/uniformes.png" alt="Pedidos de uniforme"></td>
+<td><img src="docs/capturas/utileria.png" alt="Utilería"></td>
+</tr>
+<tr>
+<td align="center"><sub>Uniformes: pedido con talla, cobro en abonos y entrega</sub></td>
+<td align="center"><sub>Utilería: existencias, préstamos y aviso de mínimos</sub></td>
+</tr>
 </table>
 
 ## Qué incluye
@@ -64,8 +72,8 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 | 5 | Buscador | Por nombre, número de jugador, teléfono o folio | ✅ |
 | 6 | Dashboard de inicio | Cobrado y pendiente del mes, avance por categoría, vencimientos y adeudos | ✅ |
 | 7 | Avisos por WhatsApp | Recordatorio antes del vencimiento y aviso de adeudo con el mensaje ya escrito | ✅ |
-| 8 | Uniformes y cargos extra | Pedidos con talla, abonos y entrega | ⏳ |
-| 9 | Inventario de utilería | Existencias, préstamos y alerta de faltantes | ⏳ |
+| 8 | Uniformes y cargos extra | Pedidos con talla, abonos y entrega | ✅ |
+| 9 | Inventario de utilería | Existencias, préstamos y alerta de faltantes | ✅ |
 | 10 | Reportes | Ingresos, morosos, becados, altas y bajas, corte de caja; en Excel y PDF | ⏳ |
 | 11 | Saldos iniciales | Captura de lo que cada jugador ya pagó en 2026 antes de usar el sistema | ✅ |
 | 12 | Instalador, actualizaciones y respaldos | Instalador para Windows, actualizaciones desde GitHub y respaldo diario a carpeta y USB | ⏳ |

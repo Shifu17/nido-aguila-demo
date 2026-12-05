@@ -69,15 +69,15 @@ def test_estado_de_cuenta_y_cargo_extra(con, admin, familia, mensajes):
     p = ui.PestanaCuenta(con, admin)
     elegir_tutor(p.tutor, familia["ana"])
     assert p.tabla.rowCount() == 2 and p.saldo.text() == "Saldo pendiente: $1,140.00"
+    ajustes.guardar_concepto(con, admin, ajustes.Concepto(None, "Torneo", "otro", 45000, False))
     d = ui.DialogoCargo(None, con, admin, familia["ana"])
-    d.concepto.setCurrentIndex(d.concepto.findText("Uniforme"))
-    assert not d.anio.isVisibleTo(d)
-    d.importe.setText("450")
-    d.detalle.setText("Talla 10")
+    d.concepto.setCurrentIndex(d.concepto.findText("Torneo"))
+    assert not d.anio.isVisibleTo(d) and d.importe.text() == "$450.00"
+    d.detalle.setText("Copa Saltillo")
     d._intentar()
     assert d.result() == 1
     p.cargar()
-    assert "Uniforme — Talla 10" in textos(p.tabla, 1) and p.saldo.text() == "Saldo pendiente: $1,590.00"
+    assert "Torneo — Copa Saltillo" in textos(p.tabla, 1) and p.saldo.text() == "Saldo pendiente: $1,590.00"
 
 
 def test_cancelar_cargo_desde_la_pantalla(con, admin, familia, mensajes):

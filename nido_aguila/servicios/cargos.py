@@ -388,38 +388,49 @@ def total_saldo(cargos: list[Cargo]) -> int:
 
 def agregar_cargo(con: sqlite3.Connection, por: Sesion | None, jugador_id: int, concepto_id: int, importe: int,
                   detalle: str = "", vence: date | None = None, anio: int | None = None) -> int:
-    """Cargo de inscripción, uniforme u otro concepto a un jugador. Las mensualidades se generan por mes."""
+    """Cargo de inscripción u otro concepto a un jugador. Las mensualidades se generan por mes y los
+    uniformes se piden en la sección Uniformes."""
     sesion = _requiere_sesion(por)
-    detalle = " ".join(detalle.split())
     if importe <= 0:
         raise ErrorUsuario("Escribe el importe del cargo.")
     with transaccion(con):
-        j = obtener_jugador(con, jugador_id)
-        f = con.execute("SELECT * FROM conceptos WHERE id=?", (concepto_id,)).fetchone()
-        if f is None or not f["activo"]:
-            raise ErrorUsuario("El concepto no existe o está desactivado.")
-        if f["tipo"] == "mensualidad":
-            raise ErrorUsuario("Las mensualidades se generan en la pestaña «Generar cargos».")
-        periodo = str(anio or hoy().year) if f["tipo"] == "inscripcion" else None
-        descripcion = f["nombre"] + (f" {periodo}" if periodo else "") + (f" — {detalle}" if detalle else "")
-        d = Descuento(0, None)
-        if f["aplica_descuentos"]:
-            mes = periodo_de(hoy())
-            d = calcular_descuentos(con, _elegibles(con, mes), mes).get(jugador_id, d)
-        p = Propuesta(jugador_id, j.numero, j.nombre, "", "", concepto_id, f["tipo"], periodo or "", descripcion,
-                      importe, d.porcentaje, porcentaje_de(importe, d.porcentaje), d.motivo, iso(vence or hoy()),
-                      False)
-        try:
-            nuevo = con.execute(
-                "INSERT INTO cargos (jugador_id, concepto_id, periodo, descripcion, importe, descuento,"
-                " motivo_descuento, vence, creado, creado_por) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (jugador_id, concepto_id, periodo, descripcion, importe, p.descuento, p.motivo, p.vence, ahora(),
-                 sesion.id)).lastrowid
-        except sqlite3.IntegrityError:
-            raise ErrorUsuario(f"{j.nombre} ya tiene el cargo de {descripcion}.") from None
-        assert nuevo is not None
-        registrar(con, sesion, "cargo agregado", f"#{j.numero} {j.nombre}: {descripcion}, {formato(p.neto)}")
-        return nuevo
+        return crear_cargo(con, sesion, jugador_id, concepto_id, importe, detalle, vence, anio)
+
+
+def crear_cargo(con: sqlite3.Connection, sesion: Sesion, jugador_id: int, concepto_id: int, importe: int,
+                detalle: str = "", vence: date | None = None, anio: int | None = None,
+                uniforme: bool = False) -> int:
+    """El cargo de `agregar_cargo`, dentro de una transacción ya abierta. `uniforme` lo usan los pedidos."""
+    detalle = " ".join(detalle.split())
+    j = obtener_jugador(con, jugador_id)
+    f = con.execute("SELECT * FROM conceptos WHERE id=?", (concepto_id,)).fetchone()
+    if f is None or not f["activo"]:
+        raise ErrorUsuario("El concepto no existe o está desactivado.")
+    if f["tipo"] == "mensualidad":
+        raise ErrorUsuario("Las mensualidades se generan en la pestaña «Generar cargos».")
+    if (f["tipo"] == "uniforme") != uniforme:
+        raise ErrorUsuario("Los uniformes se piden en la sección Uniformes (con talla y entrega)." if not uniforme
+                           else "Elige una prenda de uniforme.")
+    periodo = str(anio or hoy().year) if f["tipo"] == "inscripcion" else None
+    descripcion = f["nombre"] + (f" {periodo}" if periodo else "") + (f" — {detalle}" if detalle else "")
+    d = Descuento(0, None)
+    if f["aplica_descuentos"]:
+        mes = periodo_de(hoy())
+        d = calcular_descuentos(con, _elegibles(con, mes), mes).get(jugador_id, d)
+    p = Propuesta(jugador_id, j.numero, j.nombre, "", "", concepto_id, f["tipo"], periodo or "", descripcion,
+                  importe, d.porcentaje, porcentaje_de(importe, d.porcentaje), d.motivo, iso(vence or hoy()),
+                  False)
+    try:
+        nuevo = con.execute(
+            "INSERT INTO cargos (jugador_id, concepto_id, periodo, descripcion, importe, descuento,"
+            " motivo_descuento, vence, creado, creado_por) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (jugador_id, concepto_id, periodo, descripcion, importe, p.descuento, p.motivo, p.vence, ahora(),
+             sesion.id)).lastrowid
+    except sqlite3.IntegrityError:
+        raise ErrorUsuario(f"{j.nombre} ya tiene el cargo de {descripcion}.") from None
+    assert nuevo is not None
+    registrar(con, sesion, "cargo agregado", f"#{j.numero} {j.nombre}: {descripcion}, {formato(p.neto)}")
+    return nuevo
 
 
 def cancelar_cargo(con: sqlite3.Connection, por: Sesion | None, cargo_id: int, motivo: str) -> None:

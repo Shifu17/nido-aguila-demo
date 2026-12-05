@@ -20,6 +20,8 @@ from nido_aguila.ui.cobro import PaginaCobro
 from nido_aguila.ui.comun import boton, etiqueta, imagen
 from nido_aguila.ui.inicio import PaginaInicio
 from nido_aguila.ui.jugadores import PaginaJugadores
+from nido_aguila.ui.uniformes import PaginaUniformes
+from nido_aguila.ui.utileria import PaginaUtileria
 
 
 class VentanaPrincipal(QMainWindow):
@@ -66,12 +68,16 @@ class VentanaPrincipal(QMainWindow):
         self.cobro = PaginaCobro(con, sesion)
         self.jugadores = PaginaJugadores(con, sesion)
         self.cargos = PaginaCargos(con, sesion)
+        self.uniformes = PaginaUniformes(con, sesion, self)
+        self.utileria = PaginaUtileria(con, sesion)
         self.avisos = PaginaAvisos(con, sesion)
         self.busqueda = PaginaBusqueda(con, sesion, self)
         self._seccion(menu, "inicio", "Inicio", self.inicio)
         self._seccion(menu, "cobro", "Cobrar", self.cobro)
         self._seccion(menu, "jugadores", "Jugadores", self.jugadores)
         self._seccion(menu, "cargos", "Cargos", self.cargos)
+        self._seccion(menu, "uniformes", "Uniformes", self.uniformes)
+        self._seccion(menu, "utileria", "Utilería", self.utileria)
         self._seccion(menu, "avisos", "Avisos", self.avisos)
         self.paginas.addWidget(self.busqueda)
         if sesion.es_admin:

@@ -105,6 +105,7 @@ QTableWidget {{
     selection-background-color: #fdf0d3; selection-color: {TEXTO};
 }}
 /* La fila elegida, dorada clara aunque la tabla no tenga el foco (el estilo de Windows 11 pinta una raya azul) */
+QTableView {{ outline: 0; }}
 QTableView::item {{ padding: 0 4px; border: none; }}
 QTableView::item:selected {{ background: #fdf0d3; color: {TEXTO}; }}
 QHeaderView::section {{

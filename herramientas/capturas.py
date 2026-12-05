@@ -21,13 +21,16 @@ from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 from nido_aguila.datos.conexion import abrir  # noqa: E402
 from nido_aguila.servicios import ajustes, ficha_medica, usuarios  # noqa: E402
 from nido_aguila.servicios import cargos as cg  # noqa: E402
-from nido_aguila.servicios import avisos, cobros  # noqa: E402
+from nido_aguila.servicios import avisos, cobros, uniformes  # noqa: E402
+from nido_aguila.servicios import inventario as inv  # noqa: E402
 from nido_aguila.servicios import jugadores as jug  # noqa: E402
 from nido_aguila.servicios.privacidad import html_aviso  # noqa: E402
 from nido_aguila.ui import avisos as ui_avisos  # noqa: E402
 from nido_aguila.ui import cargos as ui_cargos  # noqa: E402
 from nido_aguila.ui import cobro as ui_cobro  # noqa: E402
 from nido_aguila.ui import jugadores as ui_jug  # noqa: E402
+from nido_aguila.ui import uniformes as ui_uni  # noqa: E402
+from nido_aguila.ui import utileria as ui_util  # noqa: E402
 from nido_aguila.ui.ajustes import DialogoCategoria  # noqa: E402
 from nido_aguila.ui.documentos import guardar_pdf  # noqa: E402
 from nido_aguila.ui.estilos import QSS  # noqa: E402
@@ -107,7 +110,8 @@ def main() -> None:
     cg.generar(con, admin, "mensualidad", cg.periodo_de(date.today()))
     uniforme = cg.concepto_de_tipo(con, "uniforme")
     assert uniforme.id is not None
-    cg.agregar_cargo(con, admin, luis_id, uniforme.id, 45000, "Talla 10")
+    ajustes.guardar_concepto(con, admin, ajustes.Concepto(uniforme.id, "Uniforme de juego", "uniforme", 45000, False))
+    uniformes.pedir(con, admin, luis_id, uniforme.id, "10", numero_playera="7")
     pagina_c.pestanas.setCurrentIndex(1)
     pagina_c.cuenta.tutor.cargar(ana.id)
     pagina_c.cuenta.cargar()
@@ -192,6 +196,45 @@ def main() -> None:
     guardar(v, salida, "33_avisos_plantillas")
     a = avisos.pendientes(con, "adeudo")[0]
     guardar(ui_avisos.DialogoAviso(v, con, admin, a), salida, "34_aviso_desde_inicio")
+
+    # Uniformes: varios pedidos, uno pagado y entregado
+    sudadera = ajustes.guardar_concepto(con, admin, ajustes.Concepto(None, "Sudadera", "uniforme", 38000, False))
+    por_nombre = {f.jugador.nombre.split()[0]: f.jugador.id for f in jug.buscar_jugadores(con)}
+    for nombre, concepto, talla, n, num in (("Sofía", uniforme.id, "12", 1, "10"), ("Valeria", uniforme.id, "CH", 1, "4"),
+                                            ("Mateo", uniforme.id, "10", 1, "9"), ("Diego", uniforme.id, "8", 2, "11"),
+                                            ("Emiliano", sudadera, "14", 1, ""), ("Luis", sudadera, "10", 1, "")):
+        uniformes.pedir(con, admin, por_nombre[nombre], concepto, talla, n, numero_playera=num)
+    emiliano = uniformes.pedidos(con, texto="emiliano")[0]
+    cobros.cobrar(con, admin, emiliano.tutor_id, {emiliano.cargo.id: emiliano.saldo}, "efectivo")
+    uniformes.entregar(con, admin, emiliano.id)
+    v.ir("uniformes")
+    v.uniformes.pedidos.estado.setCurrentIndex(3)
+    guardar(v, salida, "35_uniformes")
+    guardar(ui_uni.DialogoPedido(v, con, admin, por_nombre["Mateo"]), salida, "36_pedido_uniforme")
+    v.uniformes.pestanas.setCurrentWidget(v.uniformes.por_talla)
+    guardar(v, salida, "37_uniformes_por_talla")
+
+    # Utilería
+    for nombre, minimo, hay, notas in (("Balones del 5", 15, 18, "Bodega 1"), ("Balones del 4", 10, 6, "Bodega 1"),
+                                       ("Conos", 30, 40, ""), ("Petos", 24, 30, "Naranjas y verdes"),
+                                       ("Porterías chicas", 4, 4, "Patio"), ("Botiquín", 2, 1, "Oficina")):
+        inv.guardar_articulo(con, admin, None, nombre, minimo, notas, hay)
+    ids = {x.nombre: x.id for x in inv.listar_articulos(con)}
+    inv.prestar(con, admin, ids["Balones del 5"], 6, "Profe Ramiro (2015)", date.today())
+    inv.prestar(con, admin, ids["Petos"], 12, "Profe Laura (Femenil)")
+    inv.prestar(con, admin, ids["Conos"], 10, "Profe Ramiro (2015)")
+    inv.devolver(con, admin, inv.prestamos(con)[-1].id, 8)
+    inv.baja(con, admin, ids["Balones del 5"], 2, "Ponchados")
+    v.ir("utileria")
+    guardar(v, salida, "38_utileria")
+    v.utileria.pestanas.setCurrentWidget(v.utileria.prestamos)
+    v.utileria.prestamos.ver_devueltos.setChecked(True)
+    guardar(v, salida, "39_prestamos")
+    guardar(ui_util.DialogoHistorial(v, con, inv.obtener_articulo(con, ids["Conos"])), salida, "40_historial_utileria")
+    guardar(ui_util.DialogoPrestamo(v, con, admin, inv.obtener_articulo(con, ids["Balones del 5"])), salida,
+            "41_prestar")
+    v.ir("inicio")
+    guardar(v, salida, "42_inicio_con_utileria")
     con.close()
 
 

@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QHeaderView, QP
                                QTableWidget, QVBoxLayout, QWidget)
 
 from nido_aguila.servicios import cargos as cg
-from nido_aguila.servicios import avisos, ficha_medica, resumen
+from nido_aguila.servicios import avisos, ficha_medica, inventario, resumen
 from nido_aguila.servicios.ajustes import leer_general
 from nido_aguila.servicios.dinero import formato
 from nido_aguila.servicios.jugadores import buscar_jugadores, telefono_texto
@@ -138,6 +138,17 @@ class PaginaInicio(QWidget):
         fila.addWidget(self.aviso_texto, 1)
         fila.addWidget(generar)
         caja.addWidget(self.aviso)
+        # Aviso: utilería por debajo del mínimo
+        self.aviso_utileria = QFrame()
+        self.aviso_utileria.setObjectName("avisoInicio")
+        fila = QHBoxLayout(self.aviso_utileria)
+        fila.setContentsMargins(16, 10, 12, 10)
+        self.aviso_utileria_texto = etiqueta("")
+        ver = boton("Ver utilería")
+        ver.clicked.connect(lambda: self.nav.ir("utileria"))
+        fila.addWidget(self.aviso_utileria_texto, 1)
+        fila.addWidget(ver)
+        caja.addWidget(self.aviso_utileria)
 
         cifras = QHBoxLayout()
         cifras.setSpacing(12)
@@ -168,7 +179,7 @@ class PaginaInicio(QWidget):
         encabezado.addWidget(whatsapp)
         encabezado.addWidget(cobrar)
         panel.addLayout(encabezado)
-        self.adeudos = _tabla_panel(["Tutor", "Hijos", "Teléfono", "Debe", "Desde"], estirar=(0,))
+        self.adeudos = _tabla_panel(["Tutor", "Hijos", "Teléfono", "Debe", "Desde"], estirar=(0, 1))
         self.adeudos.doubleClicked.connect(lambda _i: self._cobrar(self.adeudos))
         panel.addWidget(self.adeudos)
         rejilla.addWidget(t, 0, 1)
@@ -184,7 +195,7 @@ class PaginaInicio(QWidget):
         encabezado.addWidget(whatsapp)
         encabezado.addWidget(cobrar)
         panel.addLayout(encabezado)
-        self.proximos = _tabla_panel(["Tutor", "Hijos", "Teléfono", "Por pagar", "Vence"], estirar=(0,))
+        self.proximos = _tabla_panel(["Tutor", "Hijos", "Teléfono", "Por pagar", "Vence"], estirar=(0, 1))
         self.proximos.doubleClicked.connect(lambda _i: self._cobrar(self.proximos))
         panel.addWidget(self.proximos)
         # Certificados médicos: solo administradores (es información de la ficha médica)
@@ -214,6 +225,10 @@ class PaginaInicio(QWidget):
         self.aviso_texto.setText(
             f"Faltan {t.faltan_generar} mensualidad{'es' if t.faltan_generar != 1 else ''} de {mes} por generar: "
             "hasta generarlas no aparecen en los adeudos ni se pueden cobrar.")
+        bajos = inventario.bajo_minimo(self.con)
+        self.aviso_utileria.setVisible(bool(bajos))
+        self.aviso_utileria_texto.setText("Utilería por debajo del mínimo: " + ", ".join(
+            f"{a.nombre} (hay {a.existencia} de {a.minimo})" for a in bajos[:4]) + (" y más" if len(bajos) > 4 else ""))
         recibos = lambda n: f"{n} recibo{'s' if n != 1 else ''}"  # noqa: E731
         self.hoy.poner(formato(t.cobrado_hoy), recibos(t.recibos_hoy))
         self.mes.titulo.setText(f"Cobrado en {mes}")
