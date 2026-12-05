@@ -17,9 +17,10 @@ from nido_aguila.ui.avisos import PaginaAvisos
 from nido_aguila.ui.busqueda import PaginaBusqueda
 from nido_aguila.ui.cargos import PaginaCargos
 from nido_aguila.ui.cobro import PaginaCobro
-from nido_aguila.ui.comun import boton, etiqueta, imagen
+from nido_aguila.ui.comun import boton, confirmar, etiqueta, imagen
 from nido_aguila.ui.inicio import PaginaInicio
 from nido_aguila.ui.jugadores import PaginaJugadores
+from nido_aguila.ui.login import mostrar_codigo
 from nido_aguila.ui.uniformes import PaginaUniformes
 from nido_aguila.ui.utileria import PaginaUtileria
 
@@ -86,10 +87,13 @@ class VentanaPrincipal(QMainWindow):
 
         quien = etiqueta(f"{sesion.nombre}\n{usuarios.ROLES[sesion.rol]}", "usuarioActual")
         menu.addWidget(quien)
-        mi_clave, salir = boton("Cambiar mi contraseña"), boton("Cerrar sesión")
+        mi_clave, codigo, salir = boton("Cambiar mi contraseña"), boton("Código de recuperación"), boton("Cerrar sesión")
         mi_clave.clicked.connect(self._mi_clave)
+        codigo.clicked.connect(self._codigo)
+        codigo.setToolTip("Crea un código nuevo para recuperar tu contraseña si la olvidas (el anterior deja de servir)")
         salir.clicked.connect(self._cerrar_sesion)
         menu.addWidget(mi_clave)
+        menu.addWidget(codigo)
         menu.addWidget(salir)
 
         centro = QWidget()
@@ -151,6 +155,11 @@ class VentanaPrincipal(QMainWindow):
 
     def _mi_clave(self) -> None:
         DialogoClave(self, self.con, self.sesion, self.sesion.id, self.sesion.nombre).exec()
+
+    def _codigo(self) -> None:
+        if confirmar(self, "¿Crear un código de recuperación nuevo? El que tenías deja de servir."):
+            mostrar_codigo(self, usuarios.generar_codigo_recuperacion(self.con, self.sesion),
+                           "Tu código de recuperación nuevo")
 
     def _cerrar_sesion(self) -> None:
         self.cerrar_sesion_pedido = True

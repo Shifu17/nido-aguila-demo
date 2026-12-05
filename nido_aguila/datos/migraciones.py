@@ -355,10 +355,17 @@ WHEN OLD.devuelto IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'Una devolución registrada no se cambia.'); END;
 """
 
+M006_RECUPERACION = """
+-- Código de recuperación de cada usuario (con scrypt, como la contraseña): sirve una sola vez para
+-- poner una contraseña nueva si se olvida. NULL = no ha generado uno.
+ALTER TABLE usuarios ADD COLUMN recuperacion_hash TEXT;
+"""
+
 MIGRACIONES: list[tuple[int, str, str]] = [
     (1, "inicial", M001_INICIAL),
     (2, "segundo teléfono del tutor", M002_TUTORES),
     (3, "candados de cargos", M003_CARGOS),
     (4, "avisos por WhatsApp", M004_AVISOS),
     (5, "uniformes y utilería", M005_UNIFORMES_UTILERIA),
+    (6, "código de recuperación", M006_RECUPERACION),
 ]

@@ -6,7 +6,8 @@ from nido_aguila import __version__
 from nido_aguila.servicios import ajustes, usuarios
 from nido_aguila.ui import ajustes as ui_ajustes
 from nido_aguila.ui.estilos import QSS
-from nido_aguila.ui.login import DialogoLogin, DialogoPrimerAdmin
+from nido_aguila.ui import login
+from nido_aguila.ui.login import DialogoLogin, DialogoPrimerAdmin, DialogoRecuperar
 from nido_aguila.ui.ventana_principal import VentanaPrincipal
 
 
@@ -28,6 +29,14 @@ def sin_mensajes(monkeypatch):
     return vistos
 
 
+@pytest.fixture(autouse=True)
+def codigos(monkeypatch) -> list[str]:
+    """Los códigos de recuperación que se habrían mostrado (el diálogo es modal)."""
+    mostrados: list[str] = []
+    monkeypatch.setattr(login, "mostrar_codigo", lambda _padre, codigo, _titulo: mostrados.append(codigo))
+    return mostrados
+
+
 def item(t, fila, col):
     i = t.item(fila, col)
     assert i is not None
@@ -36,7 +45,7 @@ def item(t, fila, col):
 
 # --- Inicio de sesión ----------------------------------------------------------------
 
-def test_primer_admin_desde_la_pantalla(con):
+def test_primer_admin_desde_la_pantalla(con, codigos):
     d = DialogoPrimerAdmin(con)
     d.nombre.setText("Oscar Elías")
     d.usuario.setText("oscar")
@@ -47,6 +56,35 @@ def test_primer_admin_desde_la_pantalla(con):
     d.confirmacion.setText("secreta1")
     d._crear()
     assert d.sesion is not None and d.sesion.es_admin
+    assert len(codigos) == 1 and usuarios.tiene_codigo(con, d.sesion.id)     # se le muestra su código
+
+
+def test_recuperar_desde_el_login(con, admin, codigos):
+    codigo = usuarios.generar_codigo_recuperacion(con, admin)
+    d = DialogoLogin(con)
+    r = DialogoRecuperar(d, con, "oscar")
+    r.clave_codigo.setText("AAAA-AAAA-AAAA-AAAA")
+    r.nueva.setText("nueva123")
+    r.confirmacion.setText("nueva123")
+    r._cambiar()
+    assert r.codigo is None and "no son correctos" in r.mensaje.text()
+    r.clave_codigo.setText(codigo.lower().replace("-", " "))
+    r.confirmacion.setText("otra")
+    r._cambiar()
+    assert "no coinciden" in r.mensaje.text()
+    r.confirmacion.setText("nueva123")
+    r._cambiar()
+    assert r.codigo is not None and r.codigo != codigo
+    assert usuarios.iniciar_sesion(con, "oscar", "nueva123").id == admin.id
+
+
+def test_login_ofrece_codigo_al_admin_que_no_tiene(con, admin, cajero, codigos):
+    login.ofrecer_codigo(con, cajero)
+    assert codigos == []                                    # los cajeros los recupera un administrador
+    login.ofrecer_codigo(con, admin)
+    assert len(codigos) == 1 and usuarios.tiene_codigo(con, admin.id)
+    login.ofrecer_codigo(con, admin)
+    assert len(codigos) == 1                                # ya tiene: no se vuelve a ofrecer
 
 
 def test_login_incorrecto_y_correcto(con, admin):

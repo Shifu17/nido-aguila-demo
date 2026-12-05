@@ -73,6 +73,12 @@ QPushButton#primario {{
 }}
 QPushButton#primario:hover {{ background: {DORADO_2}; }}
 QPushButton#peligro {{ color: {ROJO}; }}
+QPushButton#enlace {{ background: transparent; border: none; color: {MARINO}; text-decoration: underline; padding: 2px; }}
+QPushButton#enlace:hover {{ color: {DORADO_OSCURO}; }}
+#codigoRecuperacion {{
+    font-family: Consolas, "Courier New", monospace; font-size: 18pt; font-weight: 700; color: {MARINO};
+    background: #fff6e0; border: 1px dashed {DORADO}; border-radius: 10px; padding: 14px;
+}}
 
 /* Campos */
 QLineEdit, QSpinBox, QComboBox, QDateEdit {{

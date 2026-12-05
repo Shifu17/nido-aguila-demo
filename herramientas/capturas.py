@@ -34,7 +34,7 @@ from nido_aguila.ui import utileria as ui_util  # noqa: E402
 from nido_aguila.ui.ajustes import DialogoCategoria  # noqa: E402
 from nido_aguila.ui.documentos import guardar_pdf  # noqa: E402
 from nido_aguila.ui.estilos import QSS  # noqa: E402
-from nido_aguila.ui.login import DialogoLogin, DialogoPrimerAdmin  # noqa: E402
+from nido_aguila.ui.login import DialogoCodigo, DialogoLogin, DialogoPrimerAdmin, DialogoRecuperar  # noqa: E402
 from nido_aguila.ui.ventana_principal import VentanaPrincipal  # noqa: E402
 
 
@@ -59,6 +59,9 @@ def main() -> None:
     usuarios.crear_usuario(con, admin, "maria", "María López", "cajero", "cajera1")
     ajustes.guardar_descuentos_hermanos(con, admin, [(2, 1000), (3, 1500), (4, 2000)])
     guardar(DialogoLogin(con), salida, "02_login")
+    guardar(DialogoRecuperar(None, con, "oscar"), salida, "02_recuperar")
+    guardar(DialogoCodigo(None, usuarios.generar_codigo_recuperacion(con, admin), "Tu código de recuperación"),
+            salida, "02_codigo")
 
     v = VentanaPrincipal(con, admin)
     v.resize(1366, 768)   # pantalla típica de laptop; el programa abre maximizado

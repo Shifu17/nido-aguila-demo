@@ -16,6 +16,9 @@ from nido_aguila.servicios.tiempo import ahora
 
 ROLES = {"admin": "Administrador", "cajero": "Cajero"}
 MIN_CLAVE = 6
+# Sin letras ni números que se confunden al copiarlos a mano (0/O, 1/I/L): 16 de 31 símbolos ≈ 79 bits.
+_ALFABETO_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+_MENSAJE_RECUPERAR = "El usuario o el código de recuperación no son correctos."
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 _MENSAJE_LOGIN = "Usuario o contraseña incorrectos."
 
@@ -203,3 +206,55 @@ def cambiar_clave(con: sqlite3.Connection, por: Sesion, usuario_id: int, nueva: 
             requiere_admin(por)
         con.execute("UPDATE usuarios SET clave_hash=? WHERE id=?", (hash_clave(nueva), usuario_id))
         registrar(con, por, "cambio de contraseña", fila["usuario"])
+
+
+# --- Código de recuperación --------------------------------------------------------------
+
+def nuevo_codigo() -> str:
+    """16 símbolos al azar en grupos de 4: 'K7QM-3XWD-RT9B-HZ4P'."""
+    simbolos = "".join(secrets.choice(_ALFABETO_CODIGO) for _ in range(16))
+    return "-".join(simbolos[i:i + 4] for i in range(0, 16, 4))
+
+
+def _normalizar_codigo(codigo: str) -> str:
+    """Acepta minúsculas, espacios y guiones como se hayan escrito."""
+    return re.sub(r"[\s-]", "", codigo).upper()
+
+
+def tiene_codigo(con: sqlite3.Connection, usuario_id: int) -> bool:
+    return _obtener(con, usuario_id)["recuperacion_hash"] is not None
+
+
+def generar_codigo_recuperacion(con: sqlite3.Connection, por: Sesion | None) -> str:
+    """Código nuevo para el usuario de la sesión; el anterior deja de servir. Se muestra una sola vez."""
+    if por is None:
+        raise ErrorUsuario("Inicia sesión para crear tu código de recuperación.")
+    codigo = nuevo_codigo()
+    with transaccion(con):
+        _obtener(con, por.id)
+        con.execute("UPDATE usuarios SET recuperacion_hash=? WHERE id=?",
+                    (hash_clave(_normalizar_codigo(codigo)), por.id))
+        registrar(con, por, "código de recuperación nuevo", por.usuario)
+    return codigo
+
+
+def recuperar_clave(con: sqlite3.Connection, usuario: str, codigo: str, nueva: str) -> str:
+    """Pone una contraseña nueva con el código de recuperación. El código usado deja de servir y se
+    regresa uno nuevo, que hay que guardar."""
+    _validar_clave(nueva)
+    fila = con.execute("SELECT * FROM usuarios WHERE usuario=?", (usuario.strip(),)).fetchone()
+    guardado = fila["recuperacion_hash"] if fila is not None else None
+    if not verificar_clave(_normalizar_codigo(codigo), guardado or _HASH_RELLENO) or guardado is None:
+        raise ErrorUsuario(_MENSAJE_RECUPERAR)
+    assert fila is not None
+    if not fila["activo"]:
+        raise ErrorUsuario("Este usuario está desactivado. Pide ayuda a un administrador.")
+    otro = nuevo_codigo()
+    sesion = Sesion(fila["id"], fila["usuario"], fila["nombre"], fila["rol"])
+    with transaccion(con):
+        cambio = con.execute("UPDATE usuarios SET clave_hash=?, recuperacion_hash=? WHERE id=? AND recuperacion_hash=?",
+                             (hash_clave(nueva), hash_clave(_normalizar_codigo(otro)), fila["id"], guardado))
+        if cambio.rowcount != 1:                  # alguien lo usó al mismo tiempo
+            raise ErrorUsuario(_MENSAJE_RECUPERAR)
+        registrar(con, sesion, "contraseña recuperada con código", fila["usuario"])
+    return otro

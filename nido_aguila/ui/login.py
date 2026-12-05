@@ -4,7 +4,8 @@ from __future__ import annotations
 import sqlite3
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog, QFormLayout, QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from nido_aguila import __version__
 from nido_aguila.recursos import ruta
@@ -72,8 +73,25 @@ class DialogoLogin(_Base):
         self.entrar.setDefault(True)
         self.entrar.clicked.connect(self._entrar)
         self.caja.addWidget(self.entrar)
+        self.olvide = boton("¿Olvidaste tu contraseña?", "enlace")
+        self.olvide.clicked.connect(self._recuperar)
+        self.caja.addWidget(self.olvide, 0, Qt.AlignmentFlag.AlignCenter)
+        self.exito = etiqueta("", "exito")
+        self.exito.hide()
+        self.caja.addWidget(self.exito)
         self._pie()
         self.usuario.setFocus()
+
+    def _recuperar(self) -> None:
+        d = DialogoRecuperar(self, self.con, self.usuario.text())
+        if d.exec() and d.codigo:
+            mostrar_codigo(self, d.codigo, "Tu código de recuperación nuevo")
+            self.usuario.setText(d.usuario.text().strip())
+            self.mensaje.hide()
+            self.exito.setText("Listo: entra con tu contraseña nueva.")
+            self.exito.show()
+            self.clave.clear()
+            self.clave.setFocus()
 
     def _entrar(self) -> None:
         try:
@@ -118,10 +136,103 @@ class DialogoPrimerAdmin(_Base):
             usuarios.crear_usuario(self.con, None, self.usuario.text(), self.nombre.text(),
                                    "admin", self.clave.text())
             self.sesion = usuarios.iniciar_sesion(self.con, self.usuario.text(), self.clave.text())
+            codigo = usuarios.generar_codigo_recuperacion(self.con, self.sesion)
+        except ErrorUsuario as e:
+            self._mostrar_error(str(e))
+            return
+        mostrar_codigo(self, codigo, "Tu código de recuperación")
+        self.accept()
+
+
+class DialogoRecuperar(_Base):
+    """Contraseña nueva con el código de recuperación (no hace falta la contraseña anterior)."""
+
+    def __init__(self, padre: QWidget | None, con: sqlite3.Connection, usuario: str = "") -> None:
+        super().__init__(con, "Recuperar contraseña", "Escribe tu usuario, tu código de recuperación y la "
+                                                       "contraseña nueva.")
+        if padre is not None:
+            self.setParent(padre, self.windowFlags())
+        self.codigo: str | None = None
+        self.usuario = QLineEdit(usuario.strip())
+        self.usuario.setPlaceholderText("usuario")
+        self.clave_codigo = QLineEdit()
+        self.clave_codigo.setPlaceholderText("XXXX-XXXX-XXXX-XXXX")
+        self.nueva, self.confirmacion = self._clave(), self._clave()
+        self.formulario.addRow("Usuario", self.usuario)
+        self.formulario.addRow("Código", self.clave_codigo)
+        self.formulario.addRow("Contraseña nueva", self.nueva)
+        self.formulario.addRow("Repítela", self.confirmacion)
+        self.caja.addWidget(etiqueta("El código te lo dio el programa al crear tu cuenta o al entrar por primera "
+                                     "vez. Si eres cajero o no tienes código, pide a un administrador que te ponga "
+                                     "una contraseña nueva en Ajustes → Usuarios.", "ayuda"))
+        cambiar = boton("Cambiar contraseña", "primario")
+        cambiar.setDefault(True)
+        cambiar.clicked.connect(self._cambiar)
+        cancelar = boton("Cancelar")
+        cancelar.clicked.connect(self.reject)
+        fila = QHBoxLayout()
+        fila.addWidget(cancelar)
+        fila.addWidget(cambiar, 1)
+        self.caja.addLayout(fila)
+        (self.clave_codigo if self.usuario.text() else self.usuario).setFocus()
+
+    def _cambiar(self) -> None:
+        if self.nueva.text() != self.confirmacion.text():
+            self._mostrar_error("Las contraseñas nuevas no coinciden.")
+            return
+        try:
+            self.codigo = usuarios.recuperar_clave(self.con, self.usuario.text(), self.clave_codigo.text(),
+                                                   self.nueva.text())
         except ErrorUsuario as e:
             self._mostrar_error(str(e))
             return
         self.accept()
+
+
+class DialogoCodigo(QDialog):
+    """Muestra un código de recuperación una sola vez, para anotarlo."""
+
+    def __init__(self, padre: QWidget | None, codigo: str, titulo: str) -> None:
+        super().__init__(padre)
+        self.setWindowTitle("Código de recuperación")
+        self.setFixedWidth(460)
+        caja = QVBoxLayout(self)
+        caja.setContentsMargins(30, 26, 30, 22)
+        caja.setSpacing(12)
+        caja.addWidget(etiqueta(titulo, "titulo2"))
+        caja.addWidget(etiqueta("Si olvidas tu contraseña, con este código pones una nueva desde «¿Olvidaste tu "
+                                "contraseña?». Anótalo en papel y guárdalo fuera de esta computadora: solo se "
+                                "muestra ahora y sirve una vez (al usarlo te da otro).", "subtitulo"))
+        self.codigo = QLabel(codigo)
+        self.codigo.setObjectName("codigoRecuperacion")
+        self.codigo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.codigo.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        caja.addWidget(self.codigo)
+        copiar, listo = boton("Copiar"), boton("Ya lo anoté", "primario")
+        copiar.clicked.connect(lambda: self._copiar(codigo))
+        listo.clicked.connect(self.accept)
+        listo.setDefault(True)
+        fila = QHBoxLayout()
+        fila.addWidget(copiar)
+        fila.addStretch()
+        fila.addWidget(listo)
+        caja.addLayout(fila)
+
+    def _copiar(self, codigo: str) -> None:
+        portapapeles = QGuiApplication.clipboard()
+        if portapapeles is not None:
+            portapapeles.setText(codigo)
+
+
+def mostrar_codigo(padre: QWidget | None, codigo: str, titulo: str) -> None:
+    DialogoCodigo(padre, codigo, titulo).exec()
+
+
+def ofrecer_codigo(con: sqlite3.Connection, sesion: usuarios.Sesion, padre: QWidget | None = None) -> None:
+    """Un administrador sin código de recuperación recibe uno al entrar (bases de antes de esta función)."""
+    if sesion.es_admin and not usuarios.tiene_codigo(con, sesion.id):
+        mostrar_codigo(padre, usuarios.generar_codigo_recuperacion(con, sesion),
+                       "Ahora tienes código de recuperación")
 
 
 def pedir_sesion(con: sqlite3.Connection, padre: QWidget | None = None) -> usuarios.Sesion | None:
@@ -129,4 +240,7 @@ def pedir_sesion(con: sqlite3.Connection, padre: QWidget | None = None) -> usuar
     dialogo = DialogoLogin(con) if usuarios.hay_usuarios(con) else DialogoPrimerAdmin(con)
     if padre is not None:
         dialogo.setParent(padre, dialogo.windowFlags())
-    return dialogo.sesion if dialogo.exec() == QDialog.DialogCode.Accepted else None
+    if dialogo.exec() != QDialog.DialogCode.Accepted or dialogo.sesion is None:
+        return None
+    ofrecer_codigo(con, dialogo.sesion, padre)
+    return dialogo.sesion

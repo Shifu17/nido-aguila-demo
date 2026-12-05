@@ -20,6 +20,7 @@ pyright                                  # tipos (lee [tool.pyright] de pyprojec
 - Servicios: cada función que cambia datos recibe la `Sesion` (`por`), valida, usa `transaccion()` y registra en `bitacora`. Los errores para el usuario son `ErrorUsuario` / `ErrorPermiso` (`servicios/errores.py`).
 - Saltos entre pantallas (inicio y buscador → cobrar, estado de cuenta, jugadores): métodos de `VentanaPrincipal` descritos por el protocolo `comun.Navegador`.
 - Un pedido de uniforme es un cargo más: lo pagado y el saldo salen de su cargo y cancelarlo cancela el cargo. `agregar_cargo` rechaza los conceptos de uniforme.
+- Contraseñas y códigos de recuperación se guardan solo con scrypt (`usuarios.hash_clave`): nunca se pueden mostrar. El diálogo del código es modal: en pruebas parchea `ui.login.mostrar_codigo`.
 - WhatsApp no se manda solo: el programa abre `wa.me` con el texto (`documentos.abrir_enlace`) y anota el aviso. En pruebas parchea `ui.avisos.abrir_enlace` para no abrir el navegador.
 - `tests/`: pytest. `conftest.py` aísla los datos con `NIDO_CARPETA` y da las fixtures `con` y `datos`.
 

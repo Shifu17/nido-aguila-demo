@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from nido_aguila.servicios import usuarios as u
@@ -131,3 +133,54 @@ def test_admin_pone_contrasena_a_otro_y_cajero_no(con, admin, cajero):
     with pytest.raises(ErrorPermiso):
         u.cambiar_clave(con, cajero, admin.id, "hackeada")
     assert u.iniciar_sesion(con, "oscar", "secreta1")
+
+
+# --- Código de recuperación ----------------------------------------------------------
+
+def test_codigo_de_recuperacion(con, admin):
+    assert not u.tiene_codigo(con, admin.id)
+    codigo = u.generar_codigo_recuperacion(con, admin)
+    assert re.fullmatch(r"([A-HJKMNP-Z2-9]{4}-){3}[A-HJKMNP-Z2-9]{4}", codigo)
+    guardado = con.execute("SELECT recuperacion_hash FROM usuarios WHERE id=?", (admin.id,)).fetchone()[0]
+    assert guardado.startswith("scrypt$") and codigo.replace("-", "") not in guardado
+    otro = u.recuperar_clave(con, " oscar ", codigo.lower().replace("-", " "), "nueva123")
+    assert otro != codigo and u.tiene_codigo(con, admin.id)
+    assert u.iniciar_sesion(con, "oscar", "nueva123").id == admin.id
+    with pytest.raises(ErrorUsuario, match="no son correctos"):          # cada código sirve una vez
+        u.recuperar_clave(con, "oscar", codigo, "otra1234")
+    u.recuperar_clave(con, "oscar", otro, "otra1234")
+    assert "contraseña recuperada con código" in bitacora(con)
+
+
+def test_codigo_nuevo_invalida_el_anterior(con, admin):
+    viejo = u.generar_codigo_recuperacion(con, admin)
+    nuevo = u.generar_codigo_recuperacion(con, admin)
+    with pytest.raises(ErrorUsuario):
+        u.recuperar_clave(con, "oscar", viejo, "nueva123")
+    u.recuperar_clave(con, "oscar", nuevo, "nueva123")
+
+
+@pytest.mark.parametrize("usuario, codigo", [("nadie", "AAAA-AAAA-AAAA-AAAA"), ("oscar", "AAAA-AAAA-AAAA-AAAA"),
+                                             ("oscar", "")])
+def test_recuperar_con_datos_malos_no_dice_cual(con, admin, usuario, codigo):
+    u.generar_codigo_recuperacion(con, admin)
+    with pytest.raises(ErrorUsuario, match="El usuario o el código de recuperación no son correctos."):
+        u.recuperar_clave(con, usuario, codigo, "nueva123")
+    assert u.iniciar_sesion(con, "oscar", "secreta1").id == admin.id
+
+
+def test_sin_codigo_no_se_recupera(con, cajero):
+    with pytest.raises(ErrorUsuario, match="no son correctos"):
+        u.recuperar_clave(con, "caja", "", "nueva123")
+
+
+def test_recuperar_valida_la_contrasena_y_el_usuario_activo(con, admin, cajero):
+    codigo = u.generar_codigo_recuperacion(con, cajero)
+    with pytest.raises(ErrorUsuario, match="al menos"):
+        u.recuperar_clave(con, "caja", codigo, "123")
+    u.cambiar_activo(con, admin, cajero.id, False)
+    with pytest.raises(ErrorUsuario, match="desactivado"):
+        u.recuperar_clave(con, "caja", codigo, "nueva123")
+    with pytest.raises(ErrorUsuario, match="Inicia sesión"):
+        u.generar_codigo_recuperacion(con, None)
+
