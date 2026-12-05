@@ -59,6 +59,14 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 <td align="center"><sub>Uniformes: pedido con talla, cobro en abonos y entrega</sub></td>
 <td align="center"><sub>Utilería: existencias, préstamos y aviso de mínimos</sub></td>
 </tr>
+<tr>
+<td><img src="docs/capturas/reportes.png" alt="Reportes"></td>
+<td><img src="docs/capturas/corte_pdf.png" alt="Corte de caja en PDF"></td>
+</tr>
+<tr>
+<td align="center"><sub>Reportes: ingresos, morosos, becas, altas y bajas y corte de caja</sub></td>
+<td align="center"><sub>Corte de caja en PDF (también se guarda en Excel)</sub></td>
+</tr>
 </table>
 
 ## Qué incluye
@@ -74,7 +82,7 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 | 7 | Avisos por WhatsApp | Recordatorio antes del vencimiento y aviso de adeudo con el mensaje ya escrito | ✅ |
 | 8 | Uniformes y cargos extra | Pedidos con talla, abonos y entrega | ✅ |
 | 9 | Inventario de utilería | Existencias, préstamos y alerta de faltantes | ✅ |
-| 10 | Reportes | Ingresos, morosos, becados, altas y bajas, corte de caja; en Excel y PDF | ⏳ |
+| 10 | Reportes | Ingresos, morosos, becados, altas y bajas, corte de caja; en Excel y PDF | ✅ |
 | 11 | Saldos iniciales | Captura de lo que cada jugador ya pagó en 2026 antes de usar el sistema | ✅ |
 | 12 | Instalador, actualizaciones y respaldos | Instalador para Windows, actualizaciones desde GitHub y respaldo diario a carpeta y USB | ⏳ |
 

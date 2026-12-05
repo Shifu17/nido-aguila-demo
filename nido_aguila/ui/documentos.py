@@ -16,11 +16,13 @@ from PySide6.QtWidgets import QWidget
 RESOLUCION = 96   # la misma con la que QTextDocument acomoda el texto: así 10 pt miden 10 pt
 
 
-def guardar_pdf(html: str, ruta: Path, margen_mm: float = 15) -> Path:
+def guardar_pdf(html: str, ruta: Path, margen_mm: float = 15, horizontal: bool = False) -> Path:
     ruta.parent.mkdir(parents=True, exist_ok=True)
     escritor = QPdfWriter(str(ruta))
     escritor.setResolution(RESOLUCION)
     escritor.setPageSize(QPageSize(QPageSize.PageSizeId.Letter))
+    if horizontal:
+        escritor.setPageOrientation(QPageLayout.Orientation.Landscape)
     escritor.setPageMargins(QMarginsF(margen_mm, margen_mm, margen_mm, margen_mm), QPageLayout.Unit.Millimeter)
     escritor.setTitle(ruta.stem)
     documento = QTextDocument()

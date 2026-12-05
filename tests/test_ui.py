@@ -106,7 +106,7 @@ def test_admin_ve_ajustes(con, admin):
     v = VentanaPrincipal(con, admin)
     assert __version__ in v.windowTitle()
     assert not v.windowIcon().isNull()
-    assert set(v.botones) == {"inicio", "cobro", "jugadores", "cargos", "uniformes", "utileria", "avisos", "ajustes"}
+    assert set(v.botones) == {"inicio", "cobro", "jugadores", "cargos", "uniformes", "utileria", "avisos", "reportes", "ajustes"}
     v.ir("ajustes")
     assert isinstance(v.paginas.currentWidget(), ui_ajustes.PaginaAjustes)
     v.close()
@@ -114,7 +114,7 @@ def test_admin_ve_ajustes(con, admin):
 
 def test_cajero_no_ve_ajustes(con, cajero):
     v = VentanaPrincipal(con, cajero)
-    assert set(v.botones) == {"inicio", "cobro", "jugadores", "cargos", "uniformes", "utileria", "avisos"}
+    assert set(v.botones) == {"inicio", "cobro", "jugadores", "cargos", "uniformes", "utileria", "avisos", "reportes"}
     v.close()
 
 

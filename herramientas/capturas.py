@@ -29,6 +29,7 @@ from nido_aguila.ui import avisos as ui_avisos  # noqa: E402
 from nido_aguila.ui import cargos as ui_cargos  # noqa: E402
 from nido_aguila.ui import cobro as ui_cobro  # noqa: E402
 from nido_aguila.ui import jugadores as ui_jug  # noqa: E402
+from nido_aguila.ui import reportes as ui_rep  # noqa: E402
 from nido_aguila.ui import uniformes as ui_uni  # noqa: E402
 from nido_aguila.ui import utileria as ui_util  # noqa: E402
 from nido_aguila.ui.ajustes import DialogoCategoria  # noqa: E402
@@ -238,6 +239,35 @@ def main() -> None:
             "41_prestar")
     v.ir("inicio")
     guardar(v, salida, "42_inicio_con_utileria")
+
+    # Etapa 8: reportes en pantalla y en PDF
+    ui_rep.abrir_archivo = lambda _ruta: None      # no abrir el visor de PDF al generar las capturas
+    v.ir("reportes")
+    rep = v.reportes
+    rep.desde.setText("01/11/2026")
+    rep.cargar()
+    rep.tablas.setCurrentIndex(3)
+    guardar(v, salida, "43_reporte_ingresos")
+    for n, (clave, pestana) in enumerate([("morosos", 0), ("becados", 1), ("altas_bajas", 0), ("corte", 1)]):
+        rep.tipo.setCurrentIndex(rep.tipo.findData(clave))
+        if clave == "altas_bajas":
+            rep.desde.setText("01/01/2026")
+            rep.cargar()
+        rep.tablas.setCurrentIndex(pestana)
+        guardar(v, salida, f"{44 + n}_reporte_{clave}")
+    for clave, numero in (("ingresos", 48), ("corte", 49)):
+        rep.tipo.setCurrentIndex(rep.tipo.findData(clave))
+        rep._pdf()
+        documento = QPdfDocument()
+        documento.load(str(rep.ruta("pdf")))
+        tam = documento.pagePointSize(0).toSize() * 1.4
+        documento.render(0, tam).save(str(salida / f"{numero}_reporte_{clave}_pdf.png"))
+        print(salida / f"{numero}_reporte_{clave}_pdf.png")
+    cajero = usuarios.iniciar_sesion(con, "maria", "cajera1")
+    vc = VentanaPrincipal(con, cajero)
+    vc.resize(1366, 768)
+    vc.ir("reportes")
+    guardar(vc, salida, "50_reporte_corte_cajero")
     con.close()
 
 

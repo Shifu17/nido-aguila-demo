@@ -21,6 +21,7 @@ from nido_aguila.ui.comun import boton, confirmar, etiqueta, imagen
 from nido_aguila.ui.inicio import PaginaInicio
 from nido_aguila.ui.jugadores import PaginaJugadores
 from nido_aguila.ui.login import mostrar_codigo
+from nido_aguila.ui.reportes import PaginaReportes
 from nido_aguila.ui.uniformes import PaginaUniformes
 from nido_aguila.ui.utileria import PaginaUtileria
 
@@ -72,6 +73,7 @@ class VentanaPrincipal(QMainWindow):
         self.uniformes = PaginaUniformes(con, sesion, self)
         self.utileria = PaginaUtileria(con, sesion)
         self.avisos = PaginaAvisos(con, sesion)
+        self.reportes = PaginaReportes(con, sesion)
         self.busqueda = PaginaBusqueda(con, sesion, self)
         self._seccion(menu, "inicio", "Inicio", self.inicio)
         self._seccion(menu, "cobro", "Cobrar", self.cobro)
@@ -80,6 +82,7 @@ class VentanaPrincipal(QMainWindow):
         self._seccion(menu, "uniformes", "Uniformes", self.uniformes)
         self._seccion(menu, "utileria", "Utilería", self.utileria)
         self._seccion(menu, "avisos", "Avisos", self.avisos)
+        self._seccion(menu, "reportes", "Reportes", self.reportes)
         self.paginas.addWidget(self.busqueda)
         if sesion.es_admin:
             self._seccion(menu, "ajustes", "Ajustes", PaginaAjustes(con, sesion))
