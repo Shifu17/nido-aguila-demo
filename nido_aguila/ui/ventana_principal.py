@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import sqlite3
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QButtonGroup, QHBoxLayout, QLineEdit, QMainWindow, QPushButton, QStackedWidget,
                                QVBoxLayout, QWidget)
 
 from nido_aguila import __version__
 from nido_aguila.recursos import ruta
-from nido_aguila.servicios import ajustes, usuarios
+from nido_aguila.servicios import ajustes, respaldo, usuarios
 from nido_aguila.servicios.usuarios import Sesion
 from nido_aguila.ui.ajustes import DialogoClave, PaginaAjustes
 from nido_aguila.ui.avisos import PaginaAvisos
@@ -85,7 +85,8 @@ class VentanaPrincipal(QMainWindow):
         self._seccion(menu, "reportes", "Reportes", self.reportes)
         self.paginas.addWidget(self.busqueda)
         if sesion.es_admin:
-            self._seccion(menu, "ajustes", "Ajustes", PaginaAjustes(con, sesion))
+            self.ajustes = PaginaAjustes(con, sesion, self._despues_de_restaurar)
+            self._seccion(menu, "ajustes", "Ajustes", self.ajustes)
         menu.addStretch()
 
         quien = etiqueta(f"{sesion.nombre}\n{usuarios.ROLES[sesion.rol]}", "usuarioActual")
@@ -107,6 +108,10 @@ class VentanaPrincipal(QMainWindow):
         fila.addWidget(self.paginas, 1)
         self.setCentralWidget(centro)
         self.ir("inicio")
+        # Si conectan la USB del club con el programa abierto, se le copian los respaldos que falten.
+        self.reloj_usb = QTimer(self)
+        self.reloj_usb.timeout.connect(self._copiar_a_usb)
+        self.reloj_usb.start(2 * 60 * 1000)
 
     def _seccion(self, menu: QVBoxLayout, clave: str, texto: str, pagina: QWidget) -> None:
         b = boton(texto)
@@ -118,6 +123,10 @@ class VentanaPrincipal(QMainWindow):
         menu.addWidget(b)
 
     def ir(self, clave: str) -> None:
+        if clave == "respaldos":
+            self.botones["ajustes"].click()
+            self.ajustes.pestanas.setCurrentWidget(self.ajustes.respaldos)
+            return
         self.botones[clave].click()
 
     # --- Buscador y saltos entre pantallas (los usan el inicio y el buscador) ---
@@ -163,6 +172,14 @@ class VentanaPrincipal(QMainWindow):
         if confirmar(self, "¿Crear un código de recuperación nuevo? El que tenías deja de servir."):
             mostrar_codigo(self, usuarios.generar_codigo_recuperacion(self.con, self.sesion),
                            "Tu código de recuperación nuevo")
+
+    def _despues_de_restaurar(self) -> None:
+        """Los datos cambiaron por completo (otros usuarios, otros cobros): se vuelve al login."""
+        self.cerrar_sesion_pedido = True
+        self.close()
+
+    def _copiar_a_usb(self) -> None:
+        respaldo.copiar_a_usb(self.con)
 
     def _cerrar_sesion(self) -> None:
         self.cerrar_sesion_pedido = True

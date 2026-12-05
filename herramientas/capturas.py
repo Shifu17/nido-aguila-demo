@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 from nido_aguila.datos.conexion import abrir  # noqa: E402
 from nido_aguila.servicios import ajustes, ficha_medica, usuarios  # noqa: E402
 from nido_aguila.servicios import cargos as cg  # noqa: E402
-from nido_aguila.servicios import avisos, cobros, uniformes  # noqa: E402
+from nido_aguila.servicios import actualizador, avisos, cobros, respaldo, uniformes  # noqa: E402
 from nido_aguila.servicios import inventario as inv  # noqa: E402
 from nido_aguila.servicios import jugadores as jug  # noqa: E402
 from nido_aguila.servicios.privacidad import html_aviso  # noqa: E402
@@ -30,6 +30,7 @@ from nido_aguila.ui import cargos as ui_cargos  # noqa: E402
 from nido_aguila.ui import cobro as ui_cobro  # noqa: E402
 from nido_aguila.ui import jugadores as ui_jug  # noqa: E402
 from nido_aguila.ui import reportes as ui_rep  # noqa: E402
+from nido_aguila.ui import respaldos as ui_resp  # noqa: E402
 from nido_aguila.ui import uniformes as ui_uni  # noqa: E402
 from nido_aguila.ui import utileria as ui_util  # noqa: E402
 from nido_aguila.ui.ajustes import DialogoCategoria  # noqa: E402
@@ -268,6 +269,27 @@ def main() -> None:
     vc.resize(1366, 768)
     vc.ir("reportes")
     guardar(vc, salida, "50_reporte_corte_cajero")
+
+    # Etapa 9: respaldos, USB, actualización y restaurar en una PC nueva
+    usb = Path(os.environ["NIDO_CARPETA"]) / "USB_E"
+    usb.mkdir(exist_ok=True)
+    respaldo.unidades_extraibles = lambda: [usb]
+    v.ir("inicio")
+    v.inicio.cargar()
+    guardar(v, salida, "51_inicio_aviso_usb")
+    respaldo.automatico(con)
+    respaldo.crear(con, "manual")
+    respaldo.marcar_usb(con, admin, usb)
+    v.ir("respaldos")
+    v.ajustes.respaldos.cargar()
+    guardar(v, salida, "52_respaldos")
+    guardar(ui_resp.DialogoUsb(v, [usb]), salida, "53_elegir_usb")
+    guardar(ui_resp.DialogoActualizacion(v, actualizador.Novedad(
+        "1.1.0", "- Reporte de asistencia\n- Arreglos en el recibo", actualizador.DESCARGAS + "x.exe",
+        actualizador.DESCARGAS + "x.exe.sha256", 35_000_000)), salida, "54_actualizacion")
+    nueva = abrir(Path(os.environ["NIDO_CARPETA"]) / "pc_nueva" / "club.db")
+    guardar(DialogoPrimerAdmin(nueva), salida, "55_primer_admin_restaurar")
+    nueva.close()
     con.close()
 
 

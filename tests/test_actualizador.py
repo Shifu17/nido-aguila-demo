@@ -1,0 +1,110 @@
+"""Actualizador: comparar versiones, leer el Release de GitHub y descargar con huella SHA-256 (sin internet)."""
+import hashlib
+import io
+import json
+
+import pytest
+
+from nido_aguila.servicios import actualizador as a
+
+INSTALADOR = b"MZ" + b"instalador de prueba" * 1000
+BASE = a.DESCARGAS + "v1.1.0/"
+
+
+def release(version="1.1.0", activos=True, base=BASE, **extra) -> dict:
+    datos = {"tag_name": f"v{version}", "body": "Arreglos varios", "draft": False, "prerelease": False,
+             "assets": []}
+    if activos:
+        nombre = a.nombre_instalador(version)
+        datos["assets"] = [
+            {"name": nombre, "browser_download_url": base + nombre, "size": len(INSTALADOR)},
+            {"name": nombre + ".sha256", "browser_download_url": base + nombre + ".sha256", "size": 90}]
+    datos.update(extra)
+    return datos
+
+
+class Red:
+    """Responde según la dirección pedida; guarda los pedidos."""
+
+    def __init__(self, respuestas: dict[str, bytes | Exception]):
+        self.respuestas = respuestas
+        self.pedidos: list = []
+
+    def __call__(self, pedido):
+        self.pedidos.append(pedido)
+        valor = self.respuestas[pedido.full_url]
+        if isinstance(valor, Exception):
+            raise valor
+        return io.BytesIO(valor)
+
+
+@pytest.mark.parametrize("publicada, actual, nueva", [
+    ("1.1.0", "1.0.0", True), ("1.0.0", "1.0.0", False), ("0.9.9", "1.0.0", False),
+    ("1.0.10", "1.0.9", True), ("1.1", "1.0.5", True), ("1.0", "1.0.0", False), ("basura", "1.0.0", False)])
+def test_comparar_versiones(publicada, actual, nueva):
+    assert a.es_mas_nueva(publicada, actual) is nueva
+
+
+def test_buscar_encuentra_la_nueva():
+    red = Red({a.API: json.dumps(release()).encode()})
+    n = a.buscar("1.0.0", red)
+    assert n is not None and n.version == "1.1.0" and n.notas == "Arreglos varios"
+    assert n.nombre_instalador == "NidoAguila-Setup-1.1.0.exe" and n.tamano == len(INSTALADOR)
+    assert red.pedidos[0].get_header("User-agent").startswith("NidoAguila/")
+
+
+@pytest.mark.parametrize("datos", [release("1.0.0"), release(activos=False), release(draft=True),
+                                   release(prerelease=True)])
+def test_buscar_sin_novedad(datos):
+    assert a.buscar("1.0.0", Red({a.API: json.dumps(datos).encode()})) is None
+
+
+def test_buscar_rechaza_descargas_de_otro_lado():
+    red = Red({a.API: json.dumps(release(base="https://ejemplo.com/")).encode()})
+    with pytest.raises(a.ErrorActualizacion, match="no viene del repositorio"):
+        a.buscar("1.0.0", red)
+
+
+@pytest.mark.parametrize("respuesta", [OSError("sin red"), b"no es json", b"[]"])
+def test_buscar_sin_internet_o_respuesta_rara(respuesta):
+    with pytest.raises(a.ErrorActualizacion):
+        a.buscar("1.0.0", Red({a.API: respuesta}))
+
+
+def novedad() -> a.Novedad:
+    n = a.buscar("1.0.0", Red({a.API: json.dumps(release()).encode()}))
+    assert n is not None
+    return n
+
+
+def test_descargar_revisa_la_huella(tmp_path):
+    n = novedad()
+    huella = f"{hashlib.sha256(INSTALADOR).hexdigest()}  {n.nombre_instalador}\n".encode()
+    avances: list[tuple[int, int]] = []
+    ruta = a.descargar(n, tmp_path, lambda x, total: avances.append((x, total)),
+                       Red({n.url_huella: huella, n.url_instalador: INSTALADOR}))
+    assert ruta.read_bytes() == INSTALADOR and ruta.name == "NidoAguila-Setup-1.1.0.exe"
+    assert avances[-1] == (len(INSTALADOR), len(INSTALADOR)) and not list(tmp_path.glob("*.part"))
+
+
+def test_descarga_alterada_no_se_queda(tmp_path):
+    n = novedad()
+    huella = hashlib.sha256(b"otro archivo").hexdigest().encode()
+    with pytest.raises(a.ErrorActualizacion, match="no coincide"):
+        a.descargar(n, tmp_path, abrir_url=Red({n.url_huella: huella, n.url_instalador: INSTALADOR}))
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_descarga_cortada_o_huella_mala(tmp_path):
+    n = novedad()
+    huella = hashlib.sha256(INSTALADOR).hexdigest().encode()
+    with pytest.raises(a.ErrorActualizacion, match="Se cortó"):
+        a.descargar(n, tmp_path, abrir_url=Red({n.url_huella: huella, n.url_instalador: OSError("corte")}))
+    with pytest.raises(a.ErrorActualizacion, match="huella"):
+        a.descargar(n, tmp_path, abrir_url=Red({n.url_huella: b"nada", n.url_instalador: INSTALADOR}))
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_solo_https():
+    with pytest.raises(a.ErrorActualizacion):
+        a._pedido("http://github.com/x")

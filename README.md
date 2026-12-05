@@ -12,7 +12,7 @@ Jugadores y tutores · Mensualidades y recibos · Avisos por WhatsApp · Uniform
 ![Python](https://img.shields.io/badge/Python-3.12-0f2a44?logo=python&logoColor=white)
 ![PySide6](https://img.shields.io/badge/PySide6-Qt%206-0f2a44?logo=qt&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-local-0f2a44?logo=sqlite&logoColor=white)
-![Estado](https://img.shields.io/badge/estado-en%20desarrollo-e8a823)
+![Versión](https://img.shields.io/github/v/release/Shifu17/nido-aguila-demo?label=versi%C3%B3n&color=e8a823)
 
 </div>
 
@@ -20,8 +20,16 @@ Jugadores y tutores · Mensualidades y recibos · Avisos por WhatsApp · Uniform
 
 Programa de escritorio para Windows que lleva el control del club en una sola computadora, sin internet y sin servidores: quién está inscrito, quién debe, qué se cobró y con qué folio. Cada cobro genera su recibo, y los padres reciben recordatorios por WhatsApp antes de que venza su pago.
 
-> [!NOTE]
-> El sistema se está construyendo de cero. El alcance, las etapas y el avance están en **[PLAN.md](PLAN.md)**.
+## Descargar e instalar
+
+**[⬇ Descargar la última versión](https://github.com/Shifu17/nido-aguila-demo/releases/latest)** → baja `NidoAguila-Setup-<versión>.exe` y ábrelo.
+
+- Windows 10 u 11 (64 bits). No pide permisos de administrador.
+- Si aparece «Windows protegió su PC»: **Más información → Ejecutar de todas formas** (el instalador no está firmado).
+- Las versiones nuevas llegan solas: al abrir, el programa avisa y se actualiza con un clic (antes hace un respaldo).
+- Los datos se quedan en `%LOCALAPPDATA%\NidoAguila`; desinstalar o actualizar no los borra.
+
+Uso del día a día para el personal del club: **[Guía rápida](docs/GUIA.md)**. Alcance, decisiones y avance: **[PLAN.md](PLAN.md)**.
 
 <p align="center"><img src="docs/capturas/inicio.png" alt="Inicio" width="90%"></p>
 <p align="center"><sub>Inicio: cobrado y pendiente del mes, avance por categoría, adeudos vencidos y certificados médicos</sub></p>
@@ -67,6 +75,14 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 <td align="center"><sub>Reportes: ingresos, morosos, becas, altas y bajas y corte de caja</sub></td>
 <td align="center"><sub>Corte de caja en PDF (también se guarda en Excel)</sub></td>
 </tr>
+<tr>
+<td><img src="docs/capturas/respaldos.png" alt="Respaldos"></td>
+<td><img src="docs/capturas/actualizacion.png" alt="Actualización"></td>
+</tr>
+<tr>
+<td align="center"><sub>Respaldo diario automático, copia a la USB del club y restauración</sub></td>
+<td align="center"><sub>Actualizaciones desde GitHub con un clic</sub></td>
+</tr>
 </table>
 
 ## Qué incluye
@@ -84,7 +100,7 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 | 9 | Inventario de utilería | Existencias, préstamos y alerta de faltantes | ✅ |
 | 10 | Reportes | Ingresos, morosos, becados, altas y bajas, corte de caja; en Excel y PDF | ✅ |
 | 11 | Saldos iniciales | Captura de lo que cada jugador ya pagó en 2026 antes de usar el sistema | ✅ |
-| 12 | Instalador, actualizaciones y respaldos | Instalador para Windows, actualizaciones desde GitHub y respaldo diario a carpeta y USB | ⏳ |
+| 12 | Instalador, actualizaciones y respaldos | Instalador para Windows, actualizaciones desde GitHub y respaldo diario a carpeta y USB | ✅ |
 
 ✅ terminado · 🔨 en curso · ⏳ pendiente
 
@@ -95,7 +111,7 @@ Programa de escritorio para Windows que lleva el control del club en una sola co
 - **Cuentas exactas.** Todo el dinero se guarda en centavos, así el corte de caja cuadra con los folios.
 - **Cada quien con su usuario.** El recibo y el corte dicen quién cobró; solo un administrador cancela recibos.
 - **Datos sensibles protegidos.** La ficha médica de los menores solo la ven los administradores y cada consulta queda en bitácora.
-- **Los datos se quedan en la computadora del club** (`%LOCALAPPDATA%\NidoAguila`), con respaldo diario.
+- **Los datos se quedan en la computadora del club** (`%LOCALAPPDATA%\NidoAguila`), con respaldo diario automático (30 días) y copia a la USB del club; restaurar un respaldo también sirve para pasar los datos a otra computadora.
 
 ## Para desarrollar
 
@@ -109,7 +125,11 @@ python -m venv .venv
 
 .venv\Scripts\python -m nido_aguila   # abrir el programa
 .venv\Scripts\python -m pytest        # pruebas, sin abrir ventanas
+.venv\Scripts\python herramientas\construir.py    # instalador en dist\ (necesita Inno Setup 6)
+.venv\Scripts\python herramientas\publicar.py "qué cambió"   # sube el instalador a Releases (gh auth login)
 ```
+
+Para publicar una versión: sube `__version__` en `nido_aguila/__init__.py`, haz commit y push, y corre `construir.py` y `publicar.py`. Los programas instalados la ofrecerán al abrirse.
 
 `NIDO_CARPETA=<carpeta>` hace que el programa use otra carpeta de datos; las pruebas la usan para no tocar nunca los datos reales.
 
@@ -124,7 +144,8 @@ nido_aguila/
 ├── ui/                pantallas en PySide6
 └── recursos/          logo e íconos
 tests/                 pruebas con pytest
-herramientas/          capturas de pantalla con datos de prueba
+herramientas/          capturas, construir el instalador y publicarlo
+instalador/            script de Inno Setup
 docs/capturas/         imágenes del README
 PLAN.md                alcance, decisiones, calendario y avance
 ```

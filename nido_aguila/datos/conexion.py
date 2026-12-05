@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from datetime import datetime
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -30,6 +31,38 @@ def ruta_base() -> Path:
     return carpeta_datos() / "club.db"
 
 
+def carpeta_respaldos(ruta_db: Path) -> Path:
+    return ruta_db.parent / "respaldos"
+
+
+def nombre_respaldo(cuando: datetime, tipo: str) -> str:
+    """club_2026-12-04_201530_diario.db: el orden alfabético es el orden por fecha."""
+    return f"club_{cuando:%Y-%m-%d_%H%M%S}_{tipo}.db"
+
+
+def copiar_base(con: sqlite3.Connection, destino: Path) -> Path:
+    """Copia completa y consistente de la base abierta (API de respaldo de SQLite, sirve con WAL).
+
+    Se escribe en un archivo temporal, se revisa con integrity_check y solo entonces toma su nombre:
+    nunca queda un respaldo a medias con nombre de respaldo.
+    """
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    temporal = destino.with_name(destino.name + ".tmp")
+    temporal.unlink(missing_ok=True)
+    copia = sqlite3.connect(temporal)
+    try:
+        con.backup(copia)
+        copia.execute("PRAGMA journal_mode = DELETE")     # un solo archivo, sin -wal
+        estado = copia.execute("PRAGMA integrity_check").fetchone()[0]
+    finally:
+        copia.close()
+    if estado != "ok":
+        temporal.unlink(missing_ok=True)
+        raise ErrorBase(f"La copia de la base salió dañada ({estado}).")
+    temporal.replace(destino)
+    return destino
+
+
 def abrir(ruta: str | Path | None = None) -> sqlite3.Connection:
     """Abre (o crea) la base y la deja en la última versión del esquema."""
     ruta = Path(ruta) if ruta else ruta_base()
@@ -41,6 +74,10 @@ def abrir(ruta: str | Path | None = None) -> sqlite3.Connection:
     con.execute("PRAGMA busy_timeout = 5000")
     con.execute("PRAGMA journal_mode = WAL")
     try:
+        actual, ultima = version(con), MIGRACIONES[-1][0]
+        if 0 < actual < ultima:
+            # Una versión nueva del programa va a cambiar el esquema: antes, una copia como estaba.
+            copiar_base(con, carpeta_respaldos(ruta) / nombre_respaldo(datetime.now(), "antes-de-actualizar"))
         migrar(con)
     except Exception:
         con.close()

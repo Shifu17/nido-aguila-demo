@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QHeaderView, QP
                                QTableWidget, QVBoxLayout, QWidget)
 
 from nido_aguila.servicios import cargos as cg
-from nido_aguila.servicios import avisos, ficha_medica, inventario, resumen
+from nido_aguila.servicios import avisos, ficha_medica, inventario, respaldo, resumen
 from nido_aguila.servicios.ajustes import leer_general
 from nido_aguila.servicios.dinero import formato
 from nido_aguila.servicios.jugadores import buscar_jugadores, telefono_texto
@@ -149,6 +149,17 @@ class PaginaInicio(QWidget):
         fila.addWidget(self.aviso_utileria_texto, 1)
         fila.addWidget(ver)
         caja.addWidget(self.aviso_utileria)
+        # Aviso (administradores): respaldo sin copiar a la USB del club
+        self.aviso_respaldo = QFrame()
+        self.aviso_respaldo.setObjectName("avisoInicio")
+        fila = QHBoxLayout(self.aviso_respaldo)
+        fila.setContentsMargins(16, 10, 12, 10)
+        self.aviso_respaldo_texto = etiqueta("")
+        ir_respaldos = boton("Ver respaldos")
+        ir_respaldos.clicked.connect(lambda: self.nav.ir("respaldos"))
+        fila.addWidget(self.aviso_respaldo_texto, 1)
+        fila.addWidget(ir_respaldos)
+        caja.addWidget(self.aviso_respaldo)
 
         cifras = QHBoxLayout()
         cifras.setSpacing(12)
@@ -225,6 +236,9 @@ class PaginaInicio(QWidget):
         self.aviso_texto.setText(
             f"Faltan {t.faltan_generar} mensualidad{'es' if t.faltan_generar != 1 else ''} de {mes} por generar: "
             "hasta generarlas no aparecen en los adeudos ni se pueden cobrar.")
+        texto_respaldo = respaldo.aviso_usb(self.con, al) if self.sesion.es_admin else ""
+        self.aviso_respaldo.setVisible(bool(texto_respaldo))
+        self.aviso_respaldo_texto.setText(texto_respaldo)
         bajos = inventario.bajo_minimo(self.con)
         self.aviso_utileria.setVisible(bool(bajos))
         self.aviso_utileria_texto.setText("Utilería por debajo del mínimo: " + ", ".join(

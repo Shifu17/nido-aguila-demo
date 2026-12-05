@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from nido_aguila import __version__
 from nido_aguila.recursos import ruta
-from nido_aguila.servicios import ajustes, usuarios
+from nido_aguila.servicios import ajustes, respaldo, usuarios
 from nido_aguila.servicios.errores import ErrorUsuario
 from nido_aguila.ui.comun import boton, etiqueta, imagen
 
@@ -126,7 +127,23 @@ class DialogoPrimerAdmin(_Base):
         crear.setDefault(True)
         crear.clicked.connect(self._crear)
         self.caja.addWidget(crear)
+        self.restaurado = False
+        restaurar = boton("¿Ya tenías datos? Restaurar un respaldo", "enlace")
+        restaurar.clicked.connect(self._restaurar)
+        self.caja.addWidget(restaurar, 0, Qt.AlignmentFlag.AlignCenter)
         self._pie()
+
+    def _restaurar(self) -> None:
+        ruta = pedir_respaldo(self)
+        if ruta is None:
+            return
+        try:
+            respaldo.restaurar(self.con, None, ruta)
+        except ErrorUsuario as e:
+            self._mostrar_error(str(e))
+            return
+        self.restaurado = True
+        self.reject()
 
     def _crear(self) -> None:
         if self.clave.text() != self.confirmacion.text():
@@ -235,12 +252,20 @@ def ofrecer_codigo(con: sqlite3.Connection, sesion: usuarios.Sesion, padre: QWid
                        "Ahora tienes código de recuperación")
 
 
+def pedir_respaldo(padre: QWidget | None) -> Path | None:
+    archivo, _ = QFileDialog.getOpenFileName(padre, "Elige el respaldo (en la USB: carpeta «NidoAguila respaldos»)",
+                                             "", "Respaldo de Nido Águila (*.db)")
+    return Path(archivo) if archivo else None
+
+
 def pedir_sesion(con: sqlite3.Connection, padre: QWidget | None = None) -> usuarios.Sesion | None:
     """Muestra el diálogo que toca (primer administrador o login). None si se cerró."""
     dialogo = DialogoLogin(con) if usuarios.hay_usuarios(con) else DialogoPrimerAdmin(con)
     if padre is not None:
         dialogo.setParent(padre, dialogo.windowFlags())
     if dialogo.exec() != QDialog.DialogCode.Accepted or dialogo.sesion is None:
+        if isinstance(dialogo, DialogoPrimerAdmin) and dialogo.restaurado:
+            return pedir_sesion(con, padre)          # ya hay usuarios: ahora toca el login
         return None
     ofrecer_codigo(con, dialogo.sesion, padre)
     return dialogo.sesion

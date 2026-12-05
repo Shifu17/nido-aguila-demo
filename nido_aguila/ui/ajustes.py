@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 from dataclasses import replace
 
 from PySide6.QtCore import Qt
@@ -14,17 +15,19 @@ from nido_aguila.servicios.dinero import a_centesimas, formato, porcentaje_texto
 from nido_aguila.servicios.errores import ErrorUsuario
 from nido_aguila.servicios.tiempo import hoy
 from nido_aguila.servicios.usuarios import Sesion
+from nido_aguila.ui.respaldos import PestanaRespaldos
 from nido_aguila.ui.comun import (CampoDinero, Formulario, ajustar_columnas, aviso, barra, boton, caja_pestana,
                                   celda, confirmar, dato_seleccionado, encabezado, error, etiqueta, imagen,
                                   tabla)
 
 
 class PaginaAjustes(QWidget):
-    def __init__(self, con: sqlite3.Connection, sesion: Sesion) -> None:
+    def __init__(self, con: sqlite3.Connection, sesion: Sesion,
+                 al_restaurar: Callable[[], None] | None = None) -> None:
         super().__init__()
         self.setObjectName("pagina")
         caja = QVBoxLayout(self)
-        encabezado(caja, "Ajustes", "Datos del club, cuotas, descuentos, conceptos de cobro y usuarios.")
+        encabezado(caja, "Ajustes", "Datos del club, cuotas, descuentos, conceptos de cobro, usuarios y respaldos.")
         self.pestanas = QTabWidget()
         self.general = PestanaGeneral(con, sesion)
         self.categorias = PestanaCategorias(con, sesion)
@@ -35,7 +38,11 @@ class PaginaAjustes(QWidget):
         self.pestanas.addTab(self.categorias, "Categorías y cuotas")
         self.pestanas.addTab(self.hermanos, "Descuento por hermanos")
         self.pestanas.addTab(self.conceptos, "Conceptos de cobro")
+        self.respaldos = PestanaRespaldos(con, sesion, al_restaurar)
         self.pestanas.addTab(self.usuarios, "Usuarios")
+        self.pestanas.addTab(self.respaldos, "Respaldos")
+        self.pestanas.currentChanged.connect(lambda _i: self.respaldos.cargar()
+                                             if self.pestanas.currentWidget() is self.respaldos else None)
         caja.addWidget(self.pestanas, 1)
 
 
