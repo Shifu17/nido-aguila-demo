@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from html import escape
 
+from nido_aguila import paleta
 from nido_aguila.servicios.ajustes import General
 from nido_aguila.servicios.jugadores import Jugador, Tutor
 from nido_aguila.servicios.tiempo import fecha_corta, fecha_larga, hoy
@@ -20,9 +21,9 @@ def html_aviso(club: General, tutor: Tutor, hijos: list[Jugador]) -> str:
         f"<li>{escape(j.nombre)} (nacimiento: {fecha_corta(j.fecha_nac)})</li>" for j in hijos
     ) or "<li>&nbsp;</li>"
     return f"""
-<html><body style="font-family: 'Segoe UI', Arial; font-size: 10pt; color: #1b2533;">
-<h2 style="color: #13294b; margin-bottom: 0;">Aviso de privacidad</h2>
-<p style="color: #6b7686; margin-top: 2px;">{nombre_club}</p>
+<html><body style="font-family: 'Segoe UI', Arial; font-size: 10pt; color: {paleta.TEXTO};">
+<h2 style="color: {paleta.MARINO}; margin-bottom: 0;">Aviso de privacidad</h2>
+<p style="color: {paleta.SUAVE}; margin-top: 2px;">{nombre_club}</p>
 
 <p><b>Responsable.</b> {nombre_club}, con domicilio en {domicilio}, es responsable de los datos personales que
 nos proporciona y de su protección, conforme a la Ley Federal de Protección de Datos Personales en Posesión

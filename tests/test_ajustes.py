@@ -57,6 +57,27 @@ def test_guardar_logo_lo_copia_a_la_carpeta_de_datos(con, admin, tmp_path):
     assert a.ruta_logo(con) == destino  # ya no depende del archivo original
 
 
+def test_logos_de_fabrica_y_del_club_hermano(con, admin, tmp_path):
+    # Sin subir nada: el escudo de Nido Águila y el de Deportivo Nazario que trae el programa.
+    assert [x.name for x in a.logos(con)] == ["escudo.png", "nazario.png"]
+    assert all(x.is_file() for x in a.logos(con))
+    origen = tmp_path / "hermano.jpg"
+    origen.write_bytes(b"\xff\xd8 prueba")
+    destino = a.guardar_logo(con, admin, origen, segundo=True)
+    assert destino == a.carpeta_de(con) / "logo2.jpg"
+    assert a.ruta_logo(con) is None and a.ruta_logo(con, segundo=True) == destino
+    assert a.logos(con) == [a.logo_de_fabrica(), destino]
+    assert a.leer_general(con).logo2 == "logo2.jpg"
+    assert ultima_bitacora(con)[0] == "cambio de logo del club hermano"
+
+
+def test_cajero_no_cambia_logos(con, cajero, tmp_path):
+    origen = tmp_path / "logo.png"
+    origen.write_bytes(b"\x89PNG prueba")
+    with pytest.raises(ErrorPermiso):
+        a.guardar_logo(con, cajero, origen, segundo=True)
+
+
 def test_logo_invalido(con, admin, tmp_path):
     texto = tmp_path / "logo.txt"
     texto.write_text("no soy imagen")

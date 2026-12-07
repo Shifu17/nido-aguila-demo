@@ -19,7 +19,7 @@ from nido_aguila.servicios.usuarios import Sesion
 from nido_aguila.ui.comun import (CampoFecha, ajustar_columnas, aviso, barra, boton, caja_pestana, celda, confirmar,
                                   dato_seleccionado, encabezado, error, etiqueta, tabla)
 from nido_aguila.ui.documentos import abrir_enlace
-from nido_aguila.ui.estilos import DORADO_OSCURO, ROJO, SUAVE, VERDE
+from nido_aguila.ui.estilos import NARANJA, ROJO, SUAVE, VERDE
 
 
 def _cuando(fecha_hora: str | None, al: date) -> str:
@@ -187,7 +187,7 @@ class PestanaEnviar(QWidget):
         lista = avisos.pendientes(self.con, tipo, al, self.dias.value() if recordatorio else None)
         por_avisar = [a for a in lista if not a.ya_avisado]
         mostrar = por_avisar if self.ocultar.isChecked() else lista
-        color = DORADO_OSCURO if recordatorio else ROJO
+        color = NARANJA if recordatorio else ROJO
         self.tabla.blockSignals(True)
         self.tabla.setRowCount(len(mostrar))
         for i, a in enumerate(mostrar):
@@ -288,7 +288,7 @@ class PestanaEnviados(QWidget):
         for i, a in enumerate(lista):
             self.tabla.setItem(i, 0, celda(f"{fecha_corta(a.fecha)} {a.fecha[11:16]}", dato=a))
             self.tabla.setItem(i, 1, celda(avisos.TIPOS[a.tipo],
-                                            color=ROJO if a.tipo == "adeudo" else DORADO_OSCURO))
+                                            color=ROJO if a.tipo == "adeudo" else NARANJA))
             self.tabla.setItem(i, 2, celda(a.tutor, ayuda=f"WhatsApp {telefono_texto(a.telefono)}"))
             self.tabla.setItem(i, 3, celda(formato(a.total), derecha=True))
             self.tabla.setItem(i, 4, celda(a.usuario))

@@ -4,8 +4,11 @@ La pantalla acomoda cada copia en media hoja (ui/documentos.py); aquí solo se a
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from html import escape
 from pathlib import Path
+
+from nido_aguila import paleta
 
 from nido_aguila.servicios.ajustes import General
 from nido_aguila.servicios.cobros import Recibo
@@ -14,13 +17,21 @@ from nido_aguila.servicios.jugadores import telefono_texto
 from nido_aguila.servicios.tiempo import fecha_corta
 
 COPIAS = ("Original — Tutor", "Copia — Administración")
-MARINO, DORADO, GRIS, ROJO = "#13294b", "#a86b0c", "#6b7686", "#c0392b"
+MARINO, AMARILLO, GRIS, ROJO = paleta.MARINO, paleta.AMARILLO, paleta.SUAVE, paleta.ROJO
+LADO_LOGO = 54
 
 
-def html_recibo(club: General, r: Recibo, copia: str, logo: Path | None = None) -> str:
+def _logos_html(logos: Sequence[Path]) -> tuple[str, int]:
+    """Los logos que existan, uno junto al otro, y el ancho que ocupan."""
+    hay = [x for x in logos if x.exists()]
+    html = "&nbsp;".join(f'<img src="{x.resolve().as_uri()}" width="{LADO_LOGO}" height="{LADO_LOGO}">' for x in hay)
+    return html, (LADO_LOGO + 8) * len(hay)
+
+
+def html_recibo(club: General, r: Recibo, copia: str, logos: Sequence[Path] = ()) -> str:
     datos_club = " · ".join(escape(x) for x in (club.domicilio, f"Tel. {club.telefono}" if club.telefono else "")
                             if x)
-    imagen = f'<img src="{logo.as_uri()}" width="58" height="58">' if logo and logo.exists() else ""
+    imagen, ancho_logos = _logos_html(logos)
     hora = r.fecha[11:16]
     filas = "".join(
         f"<tr><td>{escape(linea.jugador)} <span style='color:{GRIS}'>#{linea.numero}</span></td>"
@@ -40,14 +51,14 @@ def html_recibo(club: General, r: Recibo, copia: str, logo: Path | None = None) 
 <html><body style="font-family: 'Segoe UI', Arial; font-size: 9pt; color: #1b2533;">
 <table width="100%" cellspacing="0" cellpadding="0">
 <tr>
-<td width="66" valign="middle">{imagen}</td>
+<td width="{ancho_logos}" valign="middle">{imagen}</td>
 <td valign="middle">
   <span style="font-size: 13pt; font-weight: bold; color: {MARINO};">{escape(club.club_nombre)}</span><br>
   <span style="color: {GRIS};">{datos_club}</span>
 </td>
 <td align="right" valign="top">
   <span style="font-size: 12pt; font-weight: bold; color: {MARINO};">RECIBO DE PAGO</span><br>
-  <span style="font-size: 12pt; font-weight: bold; color: {DORADO};">Folio {r.folio}</span><br>
+  <span style="font-size: 12pt; font-weight: bold; color: {MARINO}; background-color: {AMARILLO};">&nbsp;Folio {r.folio}&nbsp;</span><br>
   <span>{fecha_corta(r.fecha)} {hora}</span>
 </td>
 </tr>
@@ -76,6 +87,6 @@ def html_recibo(club: General, r: Recibo, copia: str, logo: Path | None = None) 
 </body></html>"""
 
 
-def htmls_recibo(club: General, r: Recibo, logo: Path | None = None) -> list[str]:
+def htmls_recibo(club: General, r: Recibo, logos: Sequence[Path] = ()) -> list[str]:
     """Las dos copias de la hoja carta."""
-    return [html_recibo(club, r, copia, logo) for copia in COPIAS]
+    return [html_recibo(club, r, copia, logos) for copia in COPIAS]

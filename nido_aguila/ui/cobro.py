@@ -10,7 +10,6 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit, QScrollArea,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
-from nido_aguila.recursos import ruta
 from nido_aguila.servicios import ajustes, cobros, recibos
 from nido_aguila.servicios.cargos import Cargo
 from nido_aguila.servicios.dinero import a_centavos, formato
@@ -40,8 +39,7 @@ class DialogoRecibo(QDialog):
         super().__init__(padre)
         self.con, self.sesion, self.nuevo = con, sesion, nuevo
         self.recibo = cobros.obtener_recibo(con, pago_id)
-        logo = ajustes.ruta_logo(con) or Path(ruta("icono.png"))
-        self.htmls = recibos.htmls_recibo(ajustes.leer_general(con), self.recibo, logo)
+        self.htmls = recibos.htmls_recibo(ajustes.leer_general(con), self.recibo, ajustes.logos(con))
         self.setWindowTitle(f"Recibo {self.recibo.folio}")
         self.resize(860, 760)
         caja = QVBoxLayout(self)

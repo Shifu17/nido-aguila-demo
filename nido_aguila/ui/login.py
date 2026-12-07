@@ -9,15 +9,9 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from nido_aguila import __version__
-from nido_aguila.recursos import ruta
 from nido_aguila.servicios import ajustes, respaldo, usuarios
 from nido_aguila.servicios.errores import ErrorUsuario
-from nido_aguila.ui.comun import boton, etiqueta, imagen
-
-
-def _logo(con: sqlite3.Connection) -> str:
-    propio = ajustes.ruta_logo(con)
-    return str(propio) if propio else ruta("icono.png")
+from nido_aguila.ui.comun import boton, etiqueta, fila_logos
 
 
 class _Base(QDialog):
@@ -30,7 +24,7 @@ class _Base(QDialog):
         self.caja = QVBoxLayout(self)
         self.caja.setContentsMargins(36, 32, 36, 24)
         self.caja.setSpacing(10)
-        self.caja.addWidget(imagen(_logo(con), 96))
+        self.caja.addWidget(fila_logos(ajustes.logos(con), 96))
         t = etiqueta(titulo, "titulo")
         t.setAlignment(Qt.AlignmentFlag.AlignCenter)
         s = etiqueta(subtitulo, "subtitulo")

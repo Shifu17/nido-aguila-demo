@@ -16,7 +16,7 @@ from nido_aguila.servicios.tiempo import MESES, fecha_corta, hoy
 from nido_aguila.servicios.usuarios import Sesion
 from nido_aguila.ui.avisos import DialogoAviso
 from nido_aguila.ui.comun import Navegador, aviso, boton, celda, dato_seleccionado, etiqueta, tabla
-from nido_aguila.ui.estilos import DORADO_OSCURO, ROJO
+from nido_aguila.ui.estilos import NARANJA, ROJO
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
@@ -274,7 +274,7 @@ class PaginaInicio(QWidget):
         n = self.adeudos.rowCount()
         self.titulo_adeudos.setText(f"Adeudos vencidos ({n} familia{'s' if n != 1 else ''})" if n
                                     else "Adeudos vencidos: ninguno")
-        self._familias(self.proximos, resumen.proximos_vencimientos(self.con, al), DORADO_OSCURO)
+        self._familias(self.proximos, resumen.proximos_vencimientos(self.con, al), NARANJA)
         dias = leer_general(self.con).dias_aviso
         self.titulo_proximos.setText(f"Vencen en los próximos {dias} días" if dias != 1 else "Vencen hoy o mañana")
         if self.certificados is not None:
@@ -305,7 +305,7 @@ class PaginaInicio(QWidget):
         for i, (_orden, _fecha, f, estado) in enumerate(filas):
             t.setItem(i, 0, celda(f.jugador.nombre))
             t.setItem(i, 1, celda(f.categoria))
-            t.setItem(i, 2, celda(estado.texto, color=ROJO if estado.clave == "vencido" else DORADO_OSCURO))
+            t.setItem(i, 2, celda(estado.texto, color=ROJO if estado.clave == "vencido" else NARANJA))
         _ajustar(t)
         partes = ["Certificados médicos"]
         if filas:

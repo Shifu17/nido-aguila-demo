@@ -17,7 +17,7 @@ from nido_aguila.ui.cargos import SelectorJugador
 from nido_aguila.ui.comun import (CampoDinero, Formulario, Navegador, ajustar_columnas, aviso, barra, boton,
                                   caja_pestana, celda, confirmar, dato_seleccionado, encabezado, error, etiqueta,
                                   tabla)
-from nido_aguila.ui.estilos import DORADO_OSCURO, ROJO, SUAVE, VERDE
+from nido_aguila.ui.estilos import NARANJA, ROJO, SUAVE, VERDE
 
 
 def _repulir(b: QPushButton, nombre: str) -> None:
@@ -179,7 +179,7 @@ class PestanaPedidos(QWidget):
             elif p.estado == "cancelado":
                 estado, color = "Cancelado", SUAVE
             else:
-                estado, color = "Por entregar", DORADO_OSCURO
+                estado, color = "Por entregar", NARANJA
             self.tabla.setItem(i, 8, celda(estado, color=color, ayuda=p.cargo.motivo_cancelacion or ""))
         ajustar_columnas(self.tabla, maximos={0: 240, 1: 200})
         n = len(lista)

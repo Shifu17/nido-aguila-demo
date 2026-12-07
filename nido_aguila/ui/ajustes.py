@@ -6,10 +6,9 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QLineEdit, QSpinBox,
-                               QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
+                               QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
-from nido_aguila.recursos import ruta
 from nido_aguila.servicios import ajustes, usuarios
 from nido_aguila.servicios.dinero import a_centesimas, formato, porcentaje_texto
 from nido_aguila.servicios.errores import ErrorUsuario
@@ -86,23 +85,26 @@ class PestanaGeneral(QWidget):
         caja.addLayout(barra(guardar))
 
         caja.addSpacing(10)
-        caja.addWidget(etiqueta("Logo del club", "titulo2"))
-        caja.addWidget(etiqueta("Aparece en el inicio de sesión y en los recibos. PNG o JPG, de preferencia cuadrado.",
+        caja.addWidget(etiqueta("Logos", "titulo2"))
+        caja.addWidget(etiqueta("Aparecen juntos en el inicio de sesión, la barra del menú, los recibos y los reportes. "
+                                "PNG o JPG, de preferencia cuadrados. Los cambios se ven al volver a abrir el programa.",
                                 "ayuda"))
         fila = QHBoxLayout()
-        self.vista_logo = imagen(self._ruta_logo(), 96)
-        self.vista_logo.setFixedSize(110, 110)
-        fila.addWidget(self.vista_logo)
-        cambiar = boton("Cambiar logo…")
-        cambiar.clicked.connect(self._cambiar_logo)
-        fila.addWidget(cambiar)
+        self.vistas_logo: dict[bool, QLabel] = {}
+        for segundo, texto in ((False, "Cambiar logo del club…"), (True, "Cambiar logo del club hermano…")):
+            vista = imagen(str(ajustes.logo(self.con, segundo)), 96)
+            vista.setFixedSize(110, 110)
+            self.vistas_logo[segundo] = vista
+            columna = QVBoxLayout()
+            columna.addWidget(vista, alignment=Qt.AlignmentFlag.AlignHCenter)
+            cambiar = boton(texto)
+            cambiar.clicked.connect(lambda _=False, s=segundo: self._cambiar_logo(s))
+            columna.addWidget(cambiar)
+            fila.addLayout(columna)
+            fila.addSpacing(18)
         fila.addStretch()
         caja.addLayout(fila)
         caja.addStretch()
-
-    def _ruta_logo(self) -> str:
-        propio = ajustes.ruta_logo(self.con)
-        return str(propio) if propio else ruta("icono.png")
 
     def _guardar(self) -> None:
         try:
@@ -113,17 +115,18 @@ class PestanaGeneral(QWidget):
             return
         aviso(self, "Se guardaron los ajustes.")
 
-    def _cambiar_logo(self) -> None:
-        archivo, _ = QFileDialog.getOpenFileName(self, "Elige el logo del club", "", "Imágenes (*.png *.jpg *.jpeg)")
+    def _cambiar_logo(self, segundo: bool = False) -> None:
+        titulo = "Elige el logo del club hermano" if segundo else "Elige el logo del club"
+        archivo, _ = QFileDialog.getOpenFileName(self, titulo, "", "Imágenes (*.png *.jpg *.jpeg)")
         if not archivo:
             return
         try:
-            destino = ajustes.guardar_logo(self.con, self.sesion, archivo)
+            destino = ajustes.guardar_logo(self.con, self.sesion, archivo, segundo)
         except ErrorUsuario as e:
             error(self, str(e))
             return
         nuevo = imagen(str(destino), 96)
-        self.vista_logo.setPixmap(nuevo.pixmap())
+        self.vistas_logo[segundo].setPixmap(nuevo.pixmap())
 
 
 # --- Categorías ----------------------------------------------------------------------

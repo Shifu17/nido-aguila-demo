@@ -7,7 +7,6 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QHeaderView, QTabWidget, QVBoxLayout, QWidget
 
-from nido_aguila.recursos import ruta as recurso
 from nido_aguila.servicios import ajustes, reportes, usuarios
 from nido_aguila.servicios import cargos as cg
 from nido_aguila.servicios.errores import ErrorUsuario
@@ -253,8 +252,7 @@ class PaginaReportes(QWidget):
     def _pdf(self) -> None:
         if self.reporte is None:
             return
-        html = reportes.html_reporte(self.reporte, ajustes.leer_general(self.con),
-                                     ajustes.ruta_logo(self.con) or Path(recurso("icono.png")))
+        html = reportes.html_reporte(self.reporte, ajustes.leer_general(self.con), ajustes.logos(self.con))
         ancho = max(len(t.columnas) for t in self.reporte.tablas)
         try:
             ruta = guardar_pdf(html, self.ruta("pdf"), margen_mm=12, horizontal=ancho > 6)

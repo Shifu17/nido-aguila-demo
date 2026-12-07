@@ -17,7 +17,7 @@ from nido_aguila.ui.avisos import PaginaAvisos
 from nido_aguila.ui.busqueda import PaginaBusqueda
 from nido_aguila.ui.cargos import PaginaCargos
 from nido_aguila.ui.cobro import PaginaCobro
-from nido_aguila.ui.comun import boton, confirmar, etiqueta, imagen
+from nido_aguila.ui.comun import boton, confirmar, etiqueta, fila_logos
 from nido_aguila.ui.inicio import PaginaInicio
 from nido_aguila.ui.jugadores import PaginaJugadores
 from nido_aguila.ui.login import mostrar_codigo
@@ -47,12 +47,16 @@ class VentanaPrincipal(QMainWindow):
         menu = QVBoxLayout(lateral)
         menu.setContentsMargins(14, 22, 14, 16)
         menu.setSpacing(4)
-        logo = ajustes.ruta_logo(con)
-        menu.addWidget(imagen(str(logo) if logo else ruta("icono.png"), 72))
+        menu.addWidget(fila_logos(ajustes.logos(con), 66, 12))
         nombre = etiqueta(club, "nombreClub")
         nombre.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        nombre.setWordWrap(True)
         menu.addWidget(nombre)
-        menu.addSpacing(14)
+        franja = QWidget()
+        franja.setObjectName("franjaEscudo")
+        franja.setFixedHeight(6)
+        menu.addWidget(franja)
+        menu.addSpacing(6)
         self.buscador = QLineEdit()
         self.buscador.setObjectName("buscadorGlobal")
         self.buscador.setPlaceholderText("Buscar…  (Ctrl+B)")

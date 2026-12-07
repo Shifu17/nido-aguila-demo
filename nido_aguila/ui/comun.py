@@ -1,7 +1,9 @@
 """Piezas de interfaz que se repiten: mensajes, encabezados y campos de dinero."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
+from pathlib import Path
 from typing import Protocol
 
 from PySide6.QtCore import Qt
@@ -62,6 +64,20 @@ def imagen(ruta: str, lado: int) -> QLabel:
                                Qt.TransformationMode.SmoothTransformation))
     e.setAlignment(Qt.AlignmentFlag.AlignCenter)
     return e
+
+
+def fila_logos(rutas: Sequence[Path], lado: int, separacion: int = 14) -> QWidget:
+    """Los logos del club y del club hermano, uno junto al otro y centrados."""
+    fila = QWidget()
+    fila.setObjectName("filaLogos")
+    caja = QHBoxLayout(fila)
+    caja.setContentsMargins(0, 0, 0, 0)
+    caja.setSpacing(separacion)
+    caja.addStretch()
+    for ruta in rutas:
+        caja.addWidget(imagen(str(ruta), lado))
+    caja.addStretch()
+    return fila
 
 
 class CampoDinero(QLineEdit):

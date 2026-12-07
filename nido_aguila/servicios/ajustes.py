@@ -1,4 +1,4 @@
-"""Ajustes del club: datos generales, logo, categorías, descuento por hermanos y conceptos.
+"""Ajustes del club: datos generales, logos, categorías, descuento por hermanos y conceptos.
 
 Todo lo que cambia se hace solo con sesión de administrador y queda en la bitácora.
 """
@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from nido_aguila.datos.conexion import transaccion
+from nido_aguila.recursos import CARPETA as RECURSOS
 from nido_aguila.servicios.bitacora import registrar
 from nido_aguila.servicios.dinero import formato, porcentaje_texto
 from nido_aguila.servicios.errores import ErrorUsuario
@@ -18,6 +19,8 @@ from nido_aguila.servicios.usuarios import Sesion, requiere_admin
 
 EXTENSIONES_LOGO = {".png", ".jpg", ".jpeg"}
 MAX_LOGO_BYTES = 5 * 1024 * 1024
+# Dos logos: el del club y el del club hermano. Clave en `ajustes` → imagen de fábrica (en recursos) y nombre.
+LOGOS = {"logo": ("escudo.png", "logo del club"), "logo2": ("nazario.png", "logo del club hermano")}
 TIPOS_CONCEPTO = {"mensualidad": "Mensualidad", "inscripcion": "Inscripción",
                   "uniforme": "Uniforme", "otro": "Otro"}
 
@@ -37,9 +40,10 @@ class General:
     club_nombre: str
     dia_vencimiento: int
     dias_aviso: int
-    logo: str | None  # nombre del archivo dentro de la carpeta de datos
+    logo: str | None  # nombre del archivo dentro de la carpeta de datos (None: el de fábrica)
     domicilio: str = ""   # aparece en el aviso de privacidad y en los recibos
     telefono: str = ""
+    logo2: str | None = None  # el del club hermano
 
 
 def _valores(con: sqlite3.Connection) -> dict[str, str]:
@@ -50,7 +54,7 @@ def leer_general(con: sqlite3.Connection) -> General:
     v = _valores(con)
     return General(v.get("club_nombre", "Club"), int(v.get("dia_vencimiento", "10")),
                    int(v.get("dias_aviso", "3")), v.get("logo"), v.get("club_domicilio", ""),
-                   v.get("club_telefono", ""))
+                   v.get("club_telefono", ""), v.get("logo2"))
 
 
 def _poner(con: sqlite3.Connection, clave: str, valor: str) -> None:
@@ -89,15 +93,34 @@ def guardar_general(con: sqlite3.Connection, por: Sesion, club_nombre: str,
             registrar(con, por, "ajustes generales", "; ".join(cambios))
 
 
-def ruta_logo(con: sqlite3.Connection) -> Path | None:
-    nombre = leer_general(con).logo
+def _clave_logo(segundo: bool) -> str:
+    return "logo2" if segundo else "logo"
+
+
+def ruta_logo(con: sqlite3.Connection, segundo: bool = False) -> Path | None:
+    """El logo que subió el club (None si no ha subido uno o si ya no está el archivo)."""
+    nombre = _valores(con).get(_clave_logo(segundo))
     if not nombre:
         return None
     ruta = carpeta_de(con) / nombre
     return ruta if ruta.is_file() else None
 
 
-def guardar_logo(con: sqlite3.Connection, por: Sesion, origen: str | Path) -> Path:
+def logo_de_fabrica(segundo: bool = False) -> Path:
+    return RECURSOS / LOGOS[_clave_logo(segundo)][0]
+
+
+def logo(con: sqlite3.Connection, segundo: bool = False) -> Path:
+    """El logo que se muestra: el que subió el club o, si no hay, el que trae el programa."""
+    return ruta_logo(con, segundo) or logo_de_fabrica(segundo)
+
+
+def logos(con: sqlite3.Connection) -> list[Path]:
+    """Los dos logos en orden (club y club hermano), para recibos, reportes y pantallas."""
+    return [logo(con), logo(con, segundo=True)]
+
+
+def guardar_logo(con: sqlite3.Connection, por: Sesion, origen: str | Path, segundo: bool = False) -> Path:
     """Copia la imagen elegida a la carpeta de datos (así no depende de dónde estaba)."""
     requiere_admin(por)
     origen = Path(origen)
@@ -108,13 +131,14 @@ def guardar_logo(con: sqlite3.Connection, por: Sesion, origen: str | Path) -> Pa
         raise ErrorUsuario("No se encontró la imagen.")
     if origen.stat().st_size > MAX_LOGO_BYTES:
         raise ErrorUsuario("La imagen pesa más de 5 MB; usa una más ligera.")
-    nombre = f"logo{extension}"
+    clave = _clave_logo(segundo)
+    nombre = f"{clave}{extension}"
     destino = carpeta_de(con) / nombre
     if origen.resolve() != destino.resolve():
         shutil.copyfile(origen, destino)
     with transaccion(con):
-        _poner(con, "logo", nombre)
-        registrar(con, por, "cambio de logo")
+        _poner(con, clave, nombre)
+        registrar(con, por, f"cambio de {LOGOS[clave][1]}")
     return destino
 
 

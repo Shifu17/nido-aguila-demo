@@ -17,10 +17,10 @@ from nido_aguila.servicios.usuarios import Sesion
 from nido_aguila.ui.comun import (CampoDinero, CampoFecha, Formulario, ajustar_columnas, aviso, barra, boton,
                                   caja_pestana, celda, confirmar, dato_seleccionado, encabezado, error, etiqueta,
                                   tabla)
-from nido_aguila.ui.estilos import DORADO_OSCURO, ROJO, SUAVE, VERDE
+from nido_aguila.ui.estilos import NARANJA, ROJO, SUAVE, VERDE
 from nido_aguila.ui.jugadores import SelectorTutor
 
-COLOR_ESTADO = {"pagado": VERDE, "pendiente": "", "abonado": DORADO_OSCURO, "vencido": ROJO, "cancelado": SUAVE}
+COLOR_ESTADO = {"pagado": VERDE, "pendiente": "", "abonado": NARANJA, "vencido": ROJO, "cancelado": SUAVE}
 SITUACIONES = [("Pagado completo", "pagado"), ("Abonó una parte", "abono"), ("Lo debe", "debe"),
                ("No se cobra", "nada")]
 

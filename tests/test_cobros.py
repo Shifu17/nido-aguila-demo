@@ -197,6 +197,15 @@ def test_html_del_recibo(con, admin, cajero, familia):
     cobros.cancelar_recibo(con, admin, pago, "Error <de> captura")
     h = recibos.html_recibo(ajustes.leer_general(con), cobros.obtener_recibo(con, pago), "Copia")
     assert "RECIBO CANCELADO" in h and "Error &lt;de&gt; captura" in h
+    assert "<img" not in h
+
+
+def test_recibo_con_los_dos_logos(con, cajero, familia, tmp_path):
+    a = cobros.adeudos_de_tutor(con, familia["ana"])
+    pago = cobros.cobrar(con, cajero, familia["ana"], {a[0].id: 100}, "efectivo")
+    logos = ajustes.logos(con) + [tmp_path / "no-existe.png"]  # uno que falte no rompe el recibo
+    h = recibos.html_recibo(ajustes.leer_general(con), cobros.obtener_recibo(con, pago), "Copia", logos)
+    assert h.count("<img") == 2 and "escudo.png" in h and "nazario.png" in h
 
 
 @pytest.mark.parametrize("centavos, texto", [

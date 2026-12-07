@@ -11,7 +11,7 @@ from nido_aguila.servicios.tiempo import fecha_corta, hoy
 from nido_aguila.servicios.usuarios import Sesion
 from nido_aguila.ui.comun import (CampoFecha, Formulario, ajustar_columnas, aviso, barra, boton, caja_pestana, celda,
                                   dato_seleccionado, encabezado, etiqueta, tabla)
-from nido_aguila.ui.estilos import DORADO_OSCURO, ROJO, SUAVE, VERDE
+from nido_aguila.ui.estilos import NARANJA, ROJO, SUAVE, VERDE
 
 
 def _piezas(maximo: int = inv.MAX_PIEZAS, minimo: int = 1) -> QSpinBox:
@@ -340,7 +340,7 @@ class PestanaPrestamos(QWidget):
             elif p.vencido(al):
                 estado, color = "Ya debió devolverse", ROJO
             else:
-                estado, color = "Prestado", DORADO_OSCURO
+                estado, color = "Prestado", NARANJA
             self.tabla.setItem(i, 5, celda(estado, color=color))
             self.tabla.setItem(i, 6, celda(p.notas, ayuda=p.notas))
         ajustar_columnas(self.tabla, maximos={1: 220, 3: 220})

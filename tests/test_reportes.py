@@ -177,6 +177,8 @@ def test_html_del_pdf(con, admin, club):
     assert "Cancelado: Se equivocó de alumno" in texto and "<img" not in texto
     vacio = reportes.html_reporte(reportes.morosos(con, admin, date(2026, 11, 1)), general)
     assert "Sin datos en este periodo." in vacio
+    con_logos = reportes.html_reporte(reportes.corte_de_caja(con, admin, HOY), general, ajustes.logos(con))
+    assert con_logos.count("<img") == 2 and "escudo.png" in con_logos and "nazario.png" in con_logos
 
 
 def test_nombre_de_hoja_unico():

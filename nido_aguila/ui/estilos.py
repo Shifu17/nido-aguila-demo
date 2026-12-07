@@ -1,20 +1,12 @@
-"""Colores y hoja de estilos (QSS) del programa: azul marino y dorado del escudo."""
+"""Hoja de estilos (QSS) del programa con los colores de los escudos (`nido_aguila/paleta.py`)."""
+from nido_aguila.paleta import (AMARILLO, AMARILLO_2, AMARILLO_BORDE, AMARILLO_CLARO, AZUL, AZUL_OSCURO, BORDE,
+                                FONDO, MARINO, MARINO_2, MARINO_BORDE, NARANJA, ROJO, ROJO_ESCUDO, SUAVE, TARJETA,
+                                TEXTO, TEXTO_AVISO, VERDE)
 from nido_aguila.recursos import CARPETA
 
-_IMG = CARPETA.as_posix()  # QSS necesita rutas con diagonales normales
+__all__ = ["AMARILLO", "AZUL", "MARINO", "NARANJA", "QSS", "ROJO", "SUAVE", "VERDE"]
 
-MARINO = "#13294b"
-MARINO_2 = "#1d3a66"
-DORADO = "#e8a823"
-DORADO_2 = "#f3bb3f"
-DORADO_OSCURO = "#a86b0c"   # texto de alerta sobre fondo blanco
-FONDO = "#f4f6f9"
-TARJETA = "#ffffff"
-TEXTO = "#1b2533"
-SUAVE = "#6b7686"
-BORDE = "#dde2ea"
-ROJO = "#c0392b"
-VERDE = "#1e8e5a"
+_IMG = CARPETA.as_posix()  # QSS necesita rutas con diagonales normales
 
 QSS = f"""
 QWidget {{
@@ -28,18 +20,19 @@ QMainWindow, QDialog, #pagina {{ background: {FONDO}; }}
 #barraLateral {{ background: {MARINO}; }}
 #barraLateral QLabel {{ color: white; }}
 #nombreClub {{ font-size: 12pt; font-weight: 700; }}
+#franjaEscudo {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {ROJO_ESCUDO}, stop:0.33 {ROJO_ESCUDO}, stop:0.34 {AMARILLO}, stop:0.66 {AMARILLO}, stop:0.67 {ROJO_ESCUDO}, stop:1 {ROJO_ESCUDO}); border-radius: 2px; }}
 #barraLateral QPushButton {{
     background: transparent; color: #c9d3e3; border: none; border-radius: 8px;
     padding: 10px 14px; text-align: left; font-size: 10.5pt;
 }}
 #barraLateral QPushButton:hover {{ background: {MARINO_2}; color: white; }}
-#barraLateral QPushButton:checked {{ background: {DORADO}; color: {MARINO}; font-weight: 700; }}
+#barraLateral QPushButton:checked {{ background: {AMARILLO}; color: {MARINO}; font-weight: 700; }}
 #usuarioActual {{ color: #c9d3e3; font-size: 9pt; }}
 #barraLateral QLineEdit#buscadorGlobal {{
-    background: {MARINO_2}; color: white; border: 1px solid #2f4a78; border-radius: 8px; padding: 7px 10px;
-    selection-background-color: {DORADO}; selection-color: {MARINO};
+    background: {MARINO_2}; color: white; border: 1px solid {MARINO_BORDE}; border-radius: 8px; padding: 7px 10px;
+    selection-background-color: {AMARILLO}; selection-color: {MARINO};
 }}
-#barraLateral QLineEdit#buscadorGlobal:focus {{ border-color: {DORADO}; }}
+#barraLateral QLineEdit#buscadorGlobal:focus {{ border-color: {AMARILLO}; }}
 
 /* Encabezados */
 #titulo {{ font-size: 18pt; font-weight: 700; color: {MARINO}; }}
@@ -57,10 +50,10 @@ QMainWindow, QDialog, #pagina {{ background: {FONDO}; }}
 #tarjeta {{ background: {TARJETA}; border: 1px solid {BORDE}; border-radius: 12px; }}
 #cifra {{ font-size: 18pt; font-weight: 700; color: {MARINO}; }}
 #cifraRoja {{ font-size: 18pt; font-weight: 700; color: {ROJO}; }}
-#avisoInicio {{ background: #fff6e0; border: 1px solid #f3d58a; border-radius: 10px; }}
-#avisoInicio QLabel {{ color: #7a4f07; font-weight: 600; }}
+#avisoInicio {{ background: {AMARILLO_CLARO}; border: 1px solid {AMARILLO_BORDE}; border-radius: 10px; }}
+#avisoInicio QLabel {{ color: {TEXTO_AVISO}; font-weight: 600; }}
 QProgressBar {{ background: #e9edf2; border: none; border-radius: 4px; max-height: 8px; min-height: 8px; }}
-QProgressBar::chunk {{ background: {DORADO}; border-radius: 4px; }}
+QProgressBar::chunk {{ background: {AZUL}; border-radius: 4px; }}
 
 /* Botones */
 QPushButton {{
@@ -69,32 +62,32 @@ QPushButton {{
 QPushButton:hover {{ border-color: {MARINO}; }}
 QPushButton:disabled {{ color: #a9b1bd; }}
 QPushButton#primario {{
-    background: {DORADO}; border: 1px solid {DORADO}; color: {MARINO}; font-weight: 700;
+    background: {AMARILLO}; border: 1px solid {AMARILLO}; color: {MARINO}; font-weight: 700;
 }}
-QPushButton#primario:hover {{ background: {DORADO_2}; }}
+QPushButton#primario:hover {{ background: {AMARILLO_2}; }}
 QPushButton#peligro {{ color: {ROJO}; }}
 QPushButton#enlace {{ background: transparent; border: none; color: {MARINO}; text-decoration: underline; padding: 2px; }}
-QPushButton#enlace:hover {{ color: {DORADO_OSCURO}; }}
+QPushButton#enlace:hover {{ color: {AZUL_OSCURO}; }}
 #codigoRecuperacion {{
     font-family: Consolas, "Courier New", monospace; font-size: 18pt; font-weight: 700; color: {MARINO};
-    background: #fff6e0; border: 1px dashed {DORADO}; border-radius: 10px; padding: 14px;
+    background: {AMARILLO_CLARO}; border: 1px dashed {AMARILLO}; border-radius: 10px; padding: 14px;
 }}
 
 /* Campos */
 QLineEdit, QSpinBox, QComboBox, QDateEdit {{
     background: white; border: 1px solid {BORDE}; border-radius: 8px; padding: 6px 8px;
-    selection-background-color: {DORADO};
+    selection-background-color: {AMARILLO};
 }}
 QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QDateEdit:focus {{ border: 1px solid {MARINO}; }}
 QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled {{ background: {FONDO}; color: #a9b1bd; }}
 QPlainTextEdit, QListWidget {{
     background: white; border: 1px solid {BORDE}; border-radius: 8px; padding: 6px;
-    selection-background-color: {DORADO}; selection-color: {MARINO};
+    selection-background-color: {AMARILLO}; selection-color: {MARINO};
 }}
 QPlainTextEdit:focus {{ border: 1px solid {MARINO}; }}
 QPlainTextEdit[readOnly="true"] {{ background: {FONDO}; }}
 QListWidget::item {{ padding: 0 6px; border-radius: 6px; }}
-QListWidget::item:hover {{ background: #fdf0d3; }}
+QListWidget::item:hover {{ background: {AMARILLO_CLARO}; }}
 #mensajeWhatsApp {{ font-size: 10.5pt; }}
 
 /* Pestañas */
@@ -103,17 +96,17 @@ QTabBar::tab {{
     background: transparent; padding: 8px 18px; margin-right: 4px; color: {SUAVE};
     border-bottom: 3px solid transparent;
 }}
-QTabBar::tab:selected {{ color: {MARINO}; font-weight: 700; border-bottom: 3px solid {DORADO}; }}
+QTabBar::tab:selected {{ color: {MARINO}; font-weight: 700; border-bottom: 3px solid {AMARILLO}; }}
 
 /* Tablas */
 QTableWidget {{
     background: white; border: 1px solid {BORDE}; border-radius: 8px; gridline-color: #eef1f5;
-    selection-background-color: #fdf0d3; selection-color: {TEXTO};
+    selection-background-color: {AMARILLO_CLARO}; selection-color: {TEXTO};
 }}
 /* La fila elegida, dorada clara aunque la tabla no tenga el foco (el estilo de Windows 11 pinta una raya azul) */
 QTableView {{ outline: 0; }}
 QTableView::item {{ padding: 0 4px; border: none; }}
-QTableView::item:selected {{ background: #fdf0d3; color: {TEXTO}; }}
+QTableView::item:selected {{ background: {AMARILLO_CLARO}; color: {TEXTO}; }}
 QHeaderView::section {{
     background: {FONDO}; color: {SUAVE}; border: none; border-bottom: 1px solid {BORDE};
     padding: 6px 8px; font-weight: 600;

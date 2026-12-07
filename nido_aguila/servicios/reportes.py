@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
+from nido_aguila.paleta import AMARILLO, MARINO, SUAVE, sin_gato
 from nido_aguila.servicios import cargos as cg
 from nido_aguila.servicios import cobros, resumen
 from nido_aguila.servicios.ajustes import General
@@ -321,7 +322,7 @@ def exportar_excel(r: Reporte, club: str, ruta: Path) -> Path:
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
 
-    marino, dorado = "13294B", "E8A823"
+    marino, gris = sin_gato(MARINO), sin_gato(SUAVE)
     encabezado_relleno = PatternFill("solid", fgColor=marino)
     linea = Side(style="thin", color=marino)
     formatos = {"dinero": '"$"#,##0.00', "entero": "0", "fecha": "dd/mm/yyyy", "porcentaje": "0.##%"}
@@ -347,7 +348,7 @@ def exportar_excel(r: Reporte, club: str, ruta: Path) -> Path:
     hoja["A2"] = f"{r.titulo} — {r.periodo}"
     hoja["A2"].font = Font(bold=True, size=12)
     hoja["A3"] = f"Generado el {fecha_corta(r.generado)} {r.generado[11:16]} por {r.por}"
-    hoja["A3"].font = Font(italic=True, color="6B7686")
+    hoja["A3"].font = Font(italic=True, color=gris)
     for i, (titulo, valor) in enumerate(r.cifras, start=5):
         hoja.cell(i, 1, titulo).font = Font(bold=True)
         hoja.cell(i, 2, valor).alignment = Alignment(horizontal="right")
@@ -359,7 +360,7 @@ def exportar_excel(r: Reporte, club: str, ruta: Path) -> Path:
         h["A1"] = f"{r.titulo}: {t.titulo}"
         h["A1"].font = Font(bold=True, size=12, color=marino)
         h["A2"] = f"{club} · {r.periodo}"
-        h["A2"].font = Font(color="6B7686")
+        h["A2"].font = Font(color=gris)
         fila0 = 4
         anchos = [len(c.nombre) for c in t.columnas]
         for j, c in enumerate(t.columnas, start=1):
@@ -386,11 +387,11 @@ def exportar_excel(r: Reporte, club: str, ruta: Path) -> Path:
                 if c.tipo in formatos:
                     celda.number_format = formatos[c.tipo]
         if t.nota:
-            h.cell(ultima + 2, 1, t.nota).font = Font(italic=True, color="6B7686")
+            h.cell(ultima + 2, 1, t.nota).font = Font(italic=True, color=gris)
         h.freeze_panes = f"A{fila0 + 1}"
         for j, ancho in enumerate(anchos, start=1):
             h.column_dimensions[get_column_letter(j)].width = min(max(ancho + 3, 10), 60)
-        h.sheet_properties.tabColor = dorado
+        h.sheet_properties.tabColor = sin_gato(AMARILLO)
     ruta.parent.mkdir(parents=True, exist_ok=True)
     libro.save(ruta)
     return ruta
@@ -398,37 +399,39 @@ def exportar_excel(r: Reporte, club: str, ruta: Path) -> Path:
 
 # --- PDF (HTML que la pantalla convierte en hoja carta) -------------------------------------------
 
-def html_reporte(r: Reporte, club: General, logo: Path | None = None) -> str:
+def html_reporte(r: Reporte, club: General, logos: Sequence[Path] = ()) -> str:
     e = html.escape
     derecha = {"dinero", "entero", "porcentaje"}
     partes = ["<html><body style=\"font-family:'Segoe UI'; font-size:8.5pt; color:#1b2533;\">",
               "<table width='100%' cellspacing='0' cellpadding='0'><tr>"]
-    if logo is not None:
-        partes.append(f"<td width='58' valign='middle'><img src='{e(logo.resolve().as_uri())}' width='50' height='50'></td>")
-    partes.append(f"<td valign='middle'><span style='font-size:13pt; font-weight:700; color:#13294b;'>{e(club.club_nombre)}"
-                  f"</span><br><span style='color:#6b7686;'>{e(club.domicilio)}"
+    hay = [x for x in logos if x.exists()]
+    if hay:
+        imagenes = "&nbsp;".join(f"<img src='{e(x.resolve().as_uri())}' width='50' height='50'>" for x in hay)
+        partes.append(f"<td width='{58 * len(hay)}' valign='middle'>{imagenes}</td>")
+    partes.append(f"<td valign='middle'><span style='font-size:13pt; font-weight:700; color:{MARINO};'>{e(club.club_nombre)}"
+                  f"</span><br><span style='color:{SUAVE};'>{e(club.domicilio)}"
                   f"{' · Tel. ' + e(club.telefono) if club.telefono else ''}</span></td>")
     partes.append(f"<td align='right' valign='middle'><span style='font-size:13pt; font-weight:700;'>{e(r.titulo)}</span>"
-                  f"<br>{e(r.periodo)}<br><span style='color:#6b7686;'>Generado el {fecha_corta(r.generado)} "
+                  f"<br>{e(r.periodo)}<br><span style='color:{SUAVE};'>Generado el {fecha_corta(r.generado)} "
                   f"{r.generado[11:16]} por {e(r.por)}</span></td></tr></table>")
     if r.cifras:
         partes.append("<table width='100%' cellspacing='6' cellpadding='6' style='margin-top:8px;'><tr>")
         for titulo, valor in r.cifras:
             partes.append(f"<td style='background-color:#f4f6f9; border:1px solid #dde2ea;'>"
-                          f"<span style='color:#6b7686;'>{e(titulo)}</span><br>"
-                          f"<span style='font-size:11pt; font-weight:700; color:#13294b;'>{e(valor)}</span></td>")
+                          f"<span style='color:{SUAVE};'>{e(titulo)}</span><br>"
+                          f"<span style='font-size:11pt; font-weight:700; color:{MARINO};'>{e(valor)}</span></td>")
         partes.append("</tr></table>")
     for t in r.tablas:
-        partes.append(f"<p style='font-size:10pt; font-weight:700; color:#13294b; margin-top:12px; margin-bottom:4px;'>"
+        partes.append(f"<p style='font-size:10pt; font-weight:700; color:{MARINO}; margin-top:12px; margin-bottom:4px;'>"
                       f"{e(t.titulo)}</p>")
         if not t.filas:
-            partes.append("<p style='color:#6b7686;'>Sin datos en este periodo.</p>")
+            partes.append(f"<p style='color:{SUAVE};'>Sin datos en este periodo.</p>")
             continue
         ancho = "60%" if len(t.columnas) <= 3 else "100%"
         partes.append(f"<table width='{ancho}' cellspacing='0' cellpadding='4' style='border-collapse:collapse;'><tr>")
         for c in t.columnas:
             alinear = "right" if c.tipo in derecha else "left"
-            partes.append(f"<th align='{alinear}' style='background-color:#13294b; color:white;'>{e(c.nombre)}</th>")
+            partes.append(f"<th align='{alinear}' style='background-color:{MARINO}; color:white;'>{e(c.nombre)}</th>")
         partes.append("</tr>")
         for i, fila in enumerate(t.filas):
             fondo = " style='background-color:#f7f9fc;'" if i % 2 else ""
@@ -438,10 +441,10 @@ def html_reporte(r: Reporte, club: General, logo: Path | None = None) -> str:
         if t.total is not None:
             partes.append("<tr>" + "".join(
                 f"<td align='{'right' if c.tipo in derecha else 'left'}' style='font-weight:700; "
-                f"border-top:1px solid #13294b;'>{e(celda_texto(v, c.tipo))}</td>"
+                f"border-top:1px solid {MARINO};'>{e(celda_texto(v, c.tipo))}</td>"
                 for c, v in zip(t.columnas, t.total)) + "</tr>")
         partes.append("</table>")
         if t.nota:
-            partes.append(f"<p style='color:#6b7686; font-size:7.5pt;'>{e(t.nota)}</p>")
+            partes.append(f"<p style='color:{SUAVE}; font-size:7.5pt;'>{e(t.nota)}</p>")
     partes.append("</body></html>")
     return "".join(partes)
