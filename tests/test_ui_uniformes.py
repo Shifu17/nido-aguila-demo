@@ -21,6 +21,8 @@ HOY = date(2026, 12, 4)
 def fecha_fija(monkeypatch):
     for modulo in (cg, j, inv, ui_util, ui_inicio):
         monkeypatch.setattr(modulo, "hoy", lambda: HOY)
+    for modulo in (uniformes, inv):  # entregas y devoluciones se anotan con la hora
+        monkeypatch.setattr(modulo, "ahora", lambda: f"{HOY.isoformat()} 10:00:00")
 
 
 @pytest.fixture(autouse=True)
