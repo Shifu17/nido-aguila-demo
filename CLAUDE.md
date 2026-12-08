@@ -9,6 +9,7 @@ Programa de escritorio para Windows (Python 3.12 + PySide6 + SQLite) que se entr
 pyright                                  # tipos (lee [tool.pyright] de pyproject.toml)
 .venv/Scripts/python -m nido_aguila      # abrir el programa
 .venv/Scripts/python herramientas/capturas.py <carpeta>   # capturas PNG de cada pantalla con datos de prueba
+.venv/Scripts/python herramientas/datos_prueba.py [carpeta] [--abrir]   # 10 jugadores de ejemplo en %LOCALAPPDATA%\NidoAguila-pruebas (nunca en los datos del club)
 .venv/Scripts/python herramientas/construir.py          # pruebas + PyInstaller (carpeta) + Inno Setup → dist/NidoAguila-Setup-<v>.exe y .sha256
 .venv/Scripts/python herramientas/publicar.py "notas"   # Release v<versión> en GitHub (requiere gh auth login, commit y push)
 ```

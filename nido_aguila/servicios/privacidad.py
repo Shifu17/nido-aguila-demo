@@ -5,7 +5,9 @@ convierte en PDF para imprimirlo. Es un texto modelo: el club puede pedir que lo
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from html import escape
+from pathlib import Path
 
 from nido_aguila import paleta
 from nido_aguila.servicios.ajustes import General
@@ -13,7 +15,22 @@ from nido_aguila.servicios.jugadores import Jugador, Tutor
 from nido_aguila.servicios.tiempo import fecha_corta, fecha_larga, hoy
 
 
-def html_aviso(club: General, tutor: Tutor, hijos: list[Jugador]) -> str:
+LADO_LOGO = 60
+
+
+def _encabezado(nombre_club: str, logos: Sequence[Path]) -> str:
+    """Título del aviso con los logos del club (los que existan) a la izquierda."""
+    titulo = (f'<span style="font-size: 15pt; font-weight: bold; color: {paleta.MARINO};">Aviso de privacidad</span>'
+              f'<br><span style="color: {paleta.SUAVE};">{nombre_club}</span>')
+    hay = [x for x in logos if x.exists()]
+    imagenes = "&nbsp;".join(
+        f'<img src="{escape(x.resolve().as_uri())}" width="{LADO_LOGO}" height="{LADO_LOGO}">' for x in hay)
+    celda_logos = f'<td width="{(LADO_LOGO + 8) * len(hay) + 6}" valign="middle">{imagenes}</td>' if hay else ""
+    return (f'<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 6px;"><tr>'
+            f'{celda_logos}<td valign="middle">{titulo}</td></tr></table>')
+
+
+def html_aviso(club: General, tutor: Tutor, hijos: list[Jugador], logos: Sequence[Path] = ()) -> str:
     nombre_club = escape(club.club_nombre)
     domicilio = escape(club.domicilio) or "el domicilio del club"
     contacto = escape(club.telefono) or "los teléfonos del club"
@@ -22,8 +39,7 @@ def html_aviso(club: General, tutor: Tutor, hijos: list[Jugador]) -> str:
     ) or "<li>&nbsp;</li>"
     return f"""
 <html><body style="font-family: 'Segoe UI', Arial; font-size: 10pt; color: {paleta.TEXTO};">
-<h2 style="color: {paleta.MARINO}; margin-bottom: 0;">Aviso de privacidad</h2>
-<p style="color: {paleta.SUAVE}; margin-top: 2px;">{nombre_club}</p>
+{_encabezado(nombre_club, logos)}
 
 <p><b>Responsable.</b> {nombre_club}, con domicilio en {domicilio}, es responsable de los datos personales que
 nos proporciona y de su protección, conforme a la Ley Federal de Protección de Datos Personales en Posesión

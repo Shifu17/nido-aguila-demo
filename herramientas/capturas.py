@@ -93,7 +93,8 @@ def main() -> None:
     luis = jug.buscar_jugadores(con, "Luis")[0]
     guardar(ui_jug.DialogoFicha(v, con, admin, luis), salida, "14_ficha_medica")
     guardar(ui_jug.DialogoBaja(v, con, admin, luis), salida, "15_baja")
-    pdf = guardar_pdf(html_aviso(ajustes.leer_general(con), ana, jug.hijos_de(con, ana.id or 0)),
+    pdf = guardar_pdf(html_aviso(ajustes.leer_general(con), ana, jug.hijos_de(con, ana.id or 0),
+                                 ajustes.logos(con)),
                       salida / "16_aviso_privacidad.pdf")
     documento = QPdfDocument()
     documento.load(str(pdf))

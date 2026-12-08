@@ -107,6 +107,17 @@ def test_aviso_de_privacidad_con_datos_del_club_y_los_hijos(con, admin, cajero, 
     assert "datos de salud" in html and "ARCO" in html
 
 
+def test_aviso_lleva_los_dos_logos(con, tmp_path):
+    t = j.Tutor(1, "Ana López", "8441234567")
+    general = ajustes.leer_general(con)
+    con_logos = html_aviso(general, t, [], ajustes.logos(con))
+    assert con_logos.count("<img") == 2 and "escudo.png" in con_logos and "nazario.png" in con_logos
+    assert "Aviso de privacidad" in con_logos
+    # Un logo que ya no existe no deja una imagen rota.
+    assert html_aviso(general, t, [], [tmp_path / "no_existe.png"]).count("<img") == 0
+    assert html_aviso(general, t, []).count("<img") == 0
+
+
 def test_aviso_escapa_html(con, cajero):
     t = j.Tutor(1, "<b>Ana</b>", "8441234567")
     html = html_aviso(ajustes.leer_general(con), t, [])

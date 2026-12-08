@@ -593,7 +593,8 @@ class PestanaTutores(QWidget):
         t = self._seleccion()
         if not t or t.id is None:
             return
-        html = html_aviso(ajustes.leer_general(self.con), t, svc.hijos_de(self.con, t.id, solo_activos=True))
+        html = html_aviso(ajustes.leer_general(self.con), t, svc.hijos_de(self.con, t.id, solo_activos=True),
+                          ajustes.logos(self.con))
         ruta = ajustes.carpeta_de(self.con) / "documentos" / f"aviso_privacidad_{t.id}.pdf"
         try:
             guardar_pdf(html, ruta)
