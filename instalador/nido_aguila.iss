@@ -73,6 +73,12 @@ begin
   Result := True;
 end;
 
+// El programa pasa /ABRIR=no cuando se actualiza al cerrarlo: ya terminó el día, no se reabre.
+function DebeAbrir(): Boolean;
+begin
+  Result := CompareText(ExpandConstant('{param:ABRIR|si}'), 'no') <> 0;
+end;
+
 [Run]
-; También en las actualizaciones silenciosas: el programa se vuelve a abrir solo.
-Filename: "{app}\NidoAguila.exe"; Description: "Abrir Nido Águila"; Flags: nowait postinstall
+; También en las actualizaciones silenciosas el programa se vuelve a abrir solo, salvo con /ABRIR=no.
+Filename: "{app}\NidoAguila.exe"; Description: "Abrir Nido Águila"; Flags: nowait postinstall; Check: DebeAbrir

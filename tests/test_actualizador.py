@@ -108,3 +108,45 @@ def test_descarga_cortada_o_huella_mala(tmp_path):
 def test_solo_https():
     with pytest.raises(a.ErrorActualizacion):
         a._pedido("http://github.com/x")
+
+
+# --- Actualización sola: descarga en segundo plano e instalador pendiente ---------------
+
+def test_descargar_si_hay_no_baja_dos_veces(tmp_path):
+    n = novedad()
+    huella = hashlib.sha256(INSTALADOR).hexdigest().encode()
+    red = Red({a.API: json.dumps(release()).encode(), n.url_huella: huella, n.url_instalador: INSTALADOR})
+    ruta = a.descargar_si_hay(tmp_path, "1.0.0", red)
+    assert ruta is not None and ruta.read_bytes() == INSTALADOR
+    red.pedidos.clear()
+    assert a.descargar_si_hay(tmp_path, "1.0.0", red) == ruta
+    assert [p.full_url for p in red.pedidos] == [a.API]          # solo preguntó la versión
+
+
+def test_descargar_si_hay_sin_novedad(tmp_path):
+    assert a.descargar_si_hay(tmp_path, "1.1.0", Red({a.API: json.dumps(release()).encode()})) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_pendiente_toma_el_mas_nuevo_y_limpia_los_viejos(tmp_path):
+    assert a.pendiente(tmp_path / "no_existe", "1.0.0") is None
+    for nombre in ("NidoAguila-Setup-1.0.0.exe", "NidoAguila-Setup-1.0.0.exe.intento", "NidoAguila-Setup-1.1.0.exe",
+                   "NidoAguila-Setup-1.2.0.exe", "NidoAguila-Setup-1.3.0.exe.part", "otro.exe"):
+        (tmp_path / nombre).write_bytes(b"x")
+    assert a.pendiente(tmp_path, "1.0.0") == ("1.2.0", tmp_path / "NidoAguila-Setup-1.2.0.exe")
+    assert not (tmp_path / "NidoAguila-Setup-1.0.0.exe").exists()
+    assert not (tmp_path / "NidoAguila-Setup-1.0.0.exe.intento").exists()
+    assert (tmp_path / "NidoAguila-Setup-1.3.0.exe.part").exists()     # descarga a medias: no cuenta
+    assert a.pendiente(tmp_path, "1.2.0") is None
+
+
+@pytest.mark.parametrize("abrir_despues, extra", [(True, []), (False, ["/ABRIR=no"])])
+def test_instalar_silencioso(monkeypatch, tmp_path, abrir_despues, extra):
+    abiertos: list[list[str]] = []
+    monkeypatch.setattr(a.sys, "platform", "win32")
+    monkeypatch.setattr(a.subprocess, "Popen", lambda args, **_k: abiertos.append(args))
+    monkeypatch.setattr(a, "instalador_abierto", None)
+    exe = tmp_path / "NidoAguila-Setup-1.1.0.exe"
+    a.instalar(exe, abrir_despues)
+    assert abiertos == [[str(exe), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", *extra]]
+    assert a.instalador_abierto == exe

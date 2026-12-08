@@ -141,3 +141,66 @@ def test_fecha_en_la_lista(con, admin, monkeypatch, mensajes):
     fecha, tipo = p.tabla.item(0, 0), p.tabla.item(0, 1)
     assert fecha is not None and tipo is not None
     assert fecha.text() == "04/12/2026 19:05" and tipo.text() == "Automático"
+
+
+# --- Actualización sola (main.instalar_pendiente) -----------------------------------------
+
+@pytest.fixture
+def descargas(monkeypatch, tmp_path) -> tuple[Path, list[tuple[Path, bool]]]:
+    """Carpeta de descargas falsa y los instaladores que se abrieron (sin abrir nada de verdad)."""
+    carpeta = tmp_path / "descargas"
+    carpeta.mkdir()
+    abiertos: list[tuple[Path, bool]] = []
+
+    def instalar(ruta: Path, abrir_despues: bool = True) -> None:
+        abiertos.append((ruta, abrir_despues))
+        actualizador.instalador_abierto = ruta
+    monkeypatch.setattr(actualizador, "carpeta_descargas", lambda: carpeta)
+    monkeypatch.setattr(actualizador, "instalar", instalar)
+    monkeypatch.setattr(actualizador, "instalador_abierto", None)
+    return carpeta, abiertos
+
+
+def test_sin_actualizacion_descargada_no_hace_nada(con, descargas):
+    from nido_aguila.main import instalar_pendiente
+    assert not instalar_pendiente(con, abrir_despues=False)
+    assert descargas[1] == [] and respaldo.listar(con) == []
+
+
+def test_al_cerrar_respalda_e_instala_sin_reabrir(con, descargas, monkeypatch):
+    from nido_aguila.main import instalar_pendiente
+    carpeta, abiertos = descargas
+    exe = carpeta / "NidoAguila-Setup-99.0.0.exe"
+    exe.write_bytes(b"x")
+    assert instalar_pendiente(con, abrir_despues=False)
+    assert abiertos == [(exe, False)]
+    assert [r.tipo for r in respaldo.listar(con)] == ["antes-de-actualizar"]
+    assert con.execute("SELECT accion FROM bitacora ORDER BY id DESC").fetchone()[0] == "actualización automática"
+    # Ya se abrió uno en esta sesión: no se abre otro
+    assert not instalar_pendiente(con, abrir_despues=False) and len(abiertos) == 1
+
+
+def test_al_abrir_se_intenta_una_sola_vez(con, descargas, monkeypatch):
+    from nido_aguila.main import instalar_pendiente
+    carpeta, abiertos = descargas
+    exe = carpeta / "NidoAguila-Setup-99.0.0.exe"
+    exe.write_bytes(b"x")
+    assert instalar_pendiente(con, abrir_despues=True)
+    assert abiertos == [(exe, True)] and actualizador.marca_intento(exe).exists()
+    # Si esa instalación falló, el programa se vuelve a abrir: no lo intenta otra vez al abrir...
+    monkeypatch.setattr(actualizador, "instalador_abierto", None)
+    assert not instalar_pendiente(con, abrir_despues=True) and len(abiertos) == 1
+    # ...pero sí al cerrar, que no reabre el programa
+    assert instalar_pendiente(con, abrir_despues=False) and abiertos[-1] == (exe, False)
+
+
+def test_buscador_descarga_sin_avisar_y_sin_red_no_truena(monkeypatch, tmp_path):
+    monkeypatch.setattr(actualizador, "descargar_si_hay", lambda c: c / "NidoAguila-Setup-9.9.0.exe")
+    assert ui_resp.BuscadorActualizaciones(tmp_path).descargar() == tmp_path / "NidoAguila-Setup-9.9.0.exe"
+    def sin_red(_c):
+        raise actualizador.ErrorActualizacion("sin internet")
+    monkeypatch.setattr(actualizador, "descargar_si_hay", sin_red)
+    assert ui_resp.BuscadorActualizaciones(tmp_path).descargar() is None
+    hilo = ui_resp.BuscadorActualizaciones(tmp_path).iniciar()
+    hilo.join(5)
+    assert not hilo.is_alive()

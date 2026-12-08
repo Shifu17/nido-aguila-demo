@@ -1,8 +1,11 @@
 """Actualizaciones desde GitHub Releases.
 
-Al abrir, el programa pregunta a GitHub cuál es la última versión publicada. Si es más nueva, la
-pantalla pregunta si se instala; antes de instalar se hace un respaldo. El instalador se descarga solo
-del repositorio del club, y se revisa su huella SHA-256 (publicada junto a él) antes de abrirlo.
+Se actualiza solo, sin preguntar y sin interrumpir el trabajo: al abrir, el programa pregunta a
+GitHub cuál es la última versión publicada y, si es más nueva, descarga su instalador en segundo plano.
+Al cerrar el programa se respalda y se instala en silencio (sin volver a abrirlo). Si quedó un instalador
+descargado sin instalar, se instala al abrir, antes del inicio de sesión, y el programa se reabre solo.
+El instalador se descarga solo del repositorio del club, y se revisa su huella SHA-256 (publicada junto a
+él) antes de darle su nombre: un instalador con nombre en la carpeta de descargas ya fue revisado.
 
 Sin Qt. Las funciones de red reciben `abrir_url` para probarlas sin internet.
 """
@@ -13,6 +16,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -143,13 +147,64 @@ def descargar(n: Novedad, carpeta: Path, avance: Callable[[int, int], None] | No
     return destino
 
 
-def instalar(instalador: Path) -> None:
-    """Abre el instalador sin preguntas: cierra Nido Águila, instala y lo vuelve a abrir."""
+def carpeta_descargas() -> Path:
+    """Donde se guardan los instaladores descargados (carpeta temporal del usuario de Windows)."""
+    return Path(tempfile.gettempdir()) / "NidoAguila-actualizacion"
+
+
+_INSTALADOR = re.compile(r"^NidoAguila-Setup-(\d+(?:\.\d+)*)\.exe$")
+
+
+def descargar_si_hay(carpeta: Path, actual: str = __version__, abrir_url: AbrirUrl = _abrir_url) -> Path | None:
+    """Si hay versión nueva, deja su instalador revisado en `carpeta` (si ya estaba, no lo baja otra vez)."""
+    n = buscar(actual, abrir_url)
+    if n is None:
+        return None
+    ya = carpeta / n.nombre_instalador
+    if ya.is_file():
+        return ya
+    return descargar(n, carpeta, abrir_url=abrir_url)
+
+
+def pendiente(carpeta: Path, actual: str = __version__) -> tuple[str, Path] | None:
+    """El instalador descargado más nuevo que la versión actual (versión, ruta). Borra los que ya no sirven."""
+    if not carpeta.is_dir():
+        return None
+    mejor: tuple[str, Path] | None = None
+    for archivo in carpeta.glob("NidoAguila-Setup-*.exe"):
+        m = _INSTALADOR.match(archivo.name)
+        if not m:
+            continue
+        version = m.group(1)
+        if not es_mas_nueva(version, actual):
+            archivo.unlink(missing_ok=True)        # ya instalado: solo ocupa lugar
+            marca_intento(archivo).unlink(missing_ok=True)
+        elif mejor is None or numero(version) > numero(mejor[0]):
+            mejor = (version, archivo)
+    return mejor
+
+
+def marca_intento(instalador: Path) -> Path:
+    """Marca de que ya se intentó instalar al abrir: si falló, no se reintenta al abrir (sería un ciclo)."""
+    return instalador.with_name(instalador.name + ".intento")
+
+
+# El instalador que ya se abrió en esta sesión (a mano o solo): no se abre dos veces.
+instalador_abierto: Path | None = None
+
+
+def instalar(instalador: Path, abrir_despues: bool = True) -> None:
+    """Abre el instalador sin preguntas: espera a que Nido Águila se cierre, instala y, si
+    `abrir_despues`, lo vuelve a abrir (al cerrar el programa se instala sin reabrirlo)."""
     if sys.platform != "win32":
         raise ErrorActualizacion("Las actualizaciones solo se instalan en Windows.")
     banderas = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    subprocess.Popen([str(instalador), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"],
-                     creationflags=banderas, close_fds=True)
+    argumentos = [str(instalador), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"]
+    if not abrir_despues:
+        argumentos.append("/ABRIR=no")             # lo lee el instalador (nido_aguila.iss, DebeAbrir)
+    subprocess.Popen(argumentos, creationflags=banderas, close_fds=True)
+    global instalador_abierto
+    instalador_abierto = instalador
 
 
 def es_programa_instalado() -> bool:

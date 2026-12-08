@@ -2,12 +2,11 @@
 from __future__ import annotations
 
 import sqlite3
-import tempfile
 import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFileDialog, QHBoxLayout, QPlainTextEdit,
                                QProgressDialog, QVBoxLayout, QWidget)
 
@@ -244,9 +243,8 @@ def instalar_actualizacion(padre: QWidget | None, con: sqlite3.Connection, noved
         if barra_avance.wasCanceled():
             raise Cancelado
 
-    carpeta = Path(tempfile.gettempdir()) / "NidoAguila-actualizacion"
     try:
-        ruta = actualizador.descargar(novedad, carpeta, avance)
+        ruta = actualizador.descargar(novedad, actualizador.carpeta_descargas(), avance)
         actualizador.instalar(ruta)
     except Cancelado:
         return False
@@ -265,18 +263,22 @@ def ofrecer_actualizacion(padre: QWidget | None, con: sqlite3.Connection, noveda
             app.quit()
 
 
-class BuscadorActualizaciones(QObject):
-    """Pregunta a GitHub en otro hilo (para no trabar el programa) y avisa en el hilo de la pantalla."""
+class BuscadorActualizaciones:
+    """Busca y descarga la versión nueva en otro hilo, sin preguntar ni trabar el programa.
 
-    encontrada = Signal(object)
+    No avisa nada: el instalador queda en `actualizador.carpeta_descargas()` y main.py lo instala al
+    cerrar el programa (o al abrirlo, si no se alcanzó)."""
 
-    def iniciar(self) -> None:
-        threading.Thread(target=self._buscar, daemon=True).start()
+    def __init__(self, carpeta: Path | None = None) -> None:
+        self.carpeta = carpeta or actualizador.carpeta_descargas()
 
-    def _buscar(self) -> None:
+    def iniciar(self) -> threading.Thread:
+        hilo = threading.Thread(target=self.descargar, daemon=True)
+        hilo.start()
+        return hilo
+
+    def descargar(self) -> Path | None:
         try:
-            novedad = actualizador.buscar()
-        except actualizador.ErrorActualizacion:
-            return                                  # sin internet: se revisa la próxima vez
-        if novedad is not None:
-            self.encontrada.emit(novedad)
+            return actualizador.descargar_si_hay(self.carpeta)
+        except (actualizador.ErrorActualizacion, OSError):
+            return None                             # sin internet o sin espacio: se revisa la próxima vez

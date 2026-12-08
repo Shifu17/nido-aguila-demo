@@ -49,7 +49,7 @@ Un recibo equivocado no se borra: un administrador lo **cancela con motivo** en 
 
 ## 8. Actualizaciones
 
-Al abrir, si hay versión nueva, el programa pregunta **«Instalar ahora»**. Hace un respaldo, se cierra, se actualiza y se vuelve a abrir solo. También se puede revisar en **Ajustes → Respaldos → Buscar actualizaciones**.
+El programa se actualiza solo, sin preguntar: cuando hay internet, descarga la versión nueva mientras se trabaja y la instala **al cerrar el programa** (antes hace un respaldo). Si la computadora se apagó sin cerrarlo, la instala la siguiente vez que se abre y se vuelve a abrir solo. Para no esperar, en **Ajustes → Respaldos → Buscar actualizaciones** se instala en ese momento.
 
 ## 9. Si algo pasa
 
