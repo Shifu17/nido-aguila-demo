@@ -58,5 +58,6 @@ Al abrir, si hay versión nueva, el programa pregunta **«Instalar ahora»**. Ha
 | Olvidé mi contraseña (administrador) | En la entrada: **¿Olvidaste tu contraseña?** con tu código de recuperación |
 | Olvidé mi contraseña (cajero) | Un administrador pone una nueva en **Ajustes → Usuarios** |
 | Se descompuso la computadora | Instala el programa en otra, y en la primera pantalla **Restaurar un respaldo** desde la USB |
+| Al abrir dice «El archivo de datos no es de este programa» | Es la base de la demo anterior. Desinstala la demo, y en `%LOCALAPPDATA%\NidoAguila` cámbiale el nombre a `club.db` (y a `club.db-wal` / `club.db-shm` si están) por `club-demo-vieja.db`. Al abrir, el programa empieza con datos nuevos |
 | Se cobró algo mal | Un administrador cancela el recibo con motivo y se vuelve a cobrar bien |
 | Un padre pide su aviso de privacidad | **Jugadores → Tutores y familias → Imprimir aviso de privacidad** (PDF para firmar) |

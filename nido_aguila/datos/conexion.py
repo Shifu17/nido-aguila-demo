@@ -89,6 +89,11 @@ def version(con: sqlite3.Connection) -> int:
     return con.execute("PRAGMA user_version").fetchone()[0]
 
 
+def _nombre_archivo(con: sqlite3.Connection) -> str:
+    """Ruta del archivo de la base abierta (para los mensajes al usuario)."""
+    return con.execute("PRAGMA database_list").fetchone()[2] or "club.db"
+
+
 def migrar(con: sqlite3.Connection,
            migraciones: Sequence[tuple[int, str, str]] = MIGRACIONES) -> None:
     """Aplica en orden las migraciones pendientes, cada una en su transacción."""
@@ -98,6 +103,13 @@ def migrar(con: sqlite3.Connection,
         raise ErrorBase(
             f"Estos datos son de una versión más nueva del programa (esquema {actual}). "
             "Instala la versión más reciente de Nido Águila.")
+    if actual == 0 and con.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table'").fetchone()[0]:
+        # Sin versión pero con tablas: no la creó este programa (por ejemplo, la demo anterior,
+        # que guardaba en la misma carpeta). Migrarla fallaría a medias; no se toca.
+        raise ErrorBase(
+            "El archivo de datos no es de este programa (puede ser de la demo anterior de Nido Águila). "
+            "No se modificó. Para empezar con datos nuevos, cierra la demo y cámbiale el nombre al archivo "
+            f"{_nombre_archivo(con)}, por ejemplo a club-demo-vieja.db.")
     for numero, nombre, sql in migraciones:
         if numero <= actual:
             continue

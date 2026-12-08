@@ -45,6 +45,27 @@ def test_datos_de_version_mas_nueva_no_se_abren(tmp_path):
         abrir(ruta)
 
 
+def test_base_de_la_demo_anterior_no_se_toca(tmp_path):
+    """La demo anterior guardaba en la misma carpeta, sin versión de esquema y con dinero en REAL."""
+    ruta = tmp_path / "club.db"
+    raw = sqlite3.connect(ruta)
+    raw.executescript("""
+        CREATE TABLE ajustes (clave TEXT PRIMARY KEY, valor TEXT);
+        CREATE TABLE pagos (id INTEGER PRIMARY KEY, total REAL NOT NULL);
+        INSERT INTO pagos VALUES (1, 600.0);
+    """)
+    raw.close()
+    with pytest.raises(ErrorBase, match="demo anterior") as error:
+        abrir(ruta)
+    assert "club.db" in str(error.value)
+    raw = sqlite3.connect(ruta)
+    assert raw.execute("PRAGMA user_version").fetchone()[0] == 0
+    assert {r[0] for r in raw.execute("SELECT name FROM sqlite_master WHERE type='table'")} == {"ajustes", "pagos"}
+    assert raw.execute("SELECT total FROM pagos").fetchone()[0] == 600.0
+    raw.close()
+    assert not (tmp_path / "respaldos").exists()
+
+
 def test_migracion_con_error_no_deja_nada_a_medias(con):
     malas = list(MIGRACIONES) + [
         (ULTIMA + 1, "rota", "CREATE TABLE temporal (x INTEGER); INSERT INTO no_existe VALUES (1);"),
