@@ -8,7 +8,7 @@ La demo anterior quedó guardada en la etiqueta de git `demo-final` (se puede co
 | Tema | Decisión |
 | --- | --- |
 | Tecnología | Python 3.12 + PySide6 (Qt Widgets) + SQLite local |
-| Repositorio | El mismo repo de la demo, **público**: [`Shifu17/nido-aguila-demo`](https://github.com/Shifu17/nido-aguila-demo). Los instaladores y las actualizaciones salen de sus Releases |
+| Repositorio | **Público**: [`Shifu17/nido-aguila`](https://github.com/Shifu17/nido-aguila) (se llamaba `nido-aguila-demo`; renombrado el 9 dic 2026). Los instaladores y las actualizaciones salen de sus Releases; el actualizador consulta el repo por su número (1472405512) y acepta descargas con los dos nombres |
 | Alcance | Las 12 partes ($4,500) |
 | Usuarios | Usuario y contraseña con roles **Administrador** y **Cajero**. El recibo y el corte muestran quién cobró |
 | Vencimiento | Día fijo de cada mes, configurable en Ajustes. Recordatorio X días antes (configurable) |
@@ -125,6 +125,7 @@ Si el club decide cortar después de la etapa 6, lo hecho ya funciona solo: padr
 | Etapa 9, antes de instalar | `/security-review` + `engineering:deploy-checklist` | Revisión final y lista de entrega (instalador, respaldo, actualización, aviso de privacidad) |
 | Al cerrar cada sesión | `/revise-claude-md` (`claude-md-management`) | Guarda en `CLAUDE.md` lo aprendido para la siguiente sesión |
 | No usar | `data` | No sirve para una app de escritorio y llena el contexto; conviene desactivarlo mientras se trabaja aquí |
+- **9 dic 2026 — versión 1.0.2:** el repositorio pasa a llamarse `nido-aguila` (sin «demo»). Antes de renombrarlo se publicó la 1.0.2, que busca actualizaciones por el número del repositorio y acepta descargas con el nombre viejo y el nuevo; las copias 1.0.0/1.0.1 solo conocen el nombre viejo. README para el cliente con capturas nuevas (escudos de los dos clubes), estado al día y novedades.
 
 ## Pendientes del club
 

@@ -25,9 +25,12 @@ from typing import IO, Protocol
 
 from nido_aguila import __version__
 
-REPO = "Shifu17/nido-aguila-demo"
-API = f"https://api.github.com/repos/{REPO}/releases/latest"
+REPO = "Shifu17/nido-aguila"
+# Por número de repositorio: sigue funcionando aunque el repositorio cambie de nombre.
+API = "https://api.github.com/repositories/1472405512/releases/latest"
 DESCARGAS = f"https://github.com/{REPO}/releases/download/"
+# Nombre que tuvo el repositorio (nido-aguila-demo): GitHub puede seguir dando descargas con él.
+DESCARGAS_ANTES = "https://github.com/Shifu17/nido-aguila-demo/releases/download/"
 PAGINA = f"https://github.com/{REPO}/releases/latest"
 TIEMPO = 8                       # segundos de espera por respuesta
 MAX_INSTALADOR = 300 * 1024 * 1024
@@ -103,7 +106,8 @@ def buscar(actual: str = __version__, abrir_url: AbrirUrl = _abrir_url) -> Noved
     if exe is None or huella is None:
         return None                          # publicada sin instalador: todavía no se ofrece
     url_exe, url_huella = str(exe.get("browser_download_url", "")), str(huella.get("browser_download_url", ""))
-    if not (url_exe.startswith(DESCARGAS) and url_huella.startswith(DESCARGAS)):
+    origenes = (DESCARGAS, DESCARGAS_ANTES)
+    if not (url_exe.startswith(origenes) and url_huella.startswith(origenes)):
         raise ErrorActualizacion("La descarga no viene del repositorio del club.")
     return Novedad(version, str(datos.get("body") or ""), url_exe, url_huella, int(exe.get("size") or 0))
 

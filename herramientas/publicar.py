@@ -57,7 +57,7 @@ def main() -> None:
                         "--title", f"Nido Águila {v}", "--notes", notas, "--latest"], cwd=RAIZ)
     if r.returncode != 0:
         sys.exit("No se pudo publicar.")
-    print(f"Publicado: https://github.com/Shifu17/nido-aguila-demo/releases/tag/{etiqueta}")
+    print(f"Publicado: https://github.com/Shifu17/nido-aguila/releases/tag/{etiqueta}")
 
 
 if __name__ == "__main__":

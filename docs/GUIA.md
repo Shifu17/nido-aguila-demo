@@ -4,7 +4,7 @@ Para el personal del club. Cada sección es lo que se hace en el día a día.
 
 ## 1. Instalar
 
-1. Descarga **`NidoAguila-Setup-<versión>.exe`** de la [página de descargas](https://github.com/Shifu17/nido-aguila-demo/releases/latest).
+1. Descarga **`NidoAguila-Setup-<versión>.exe`** de la [página de descargas](https://github.com/Shifu17/nido-aguila/releases/latest).
 2. Ábrelo. Si Windows dice «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas** (el instalador no está firmado, pero es el del club).
 3. Queda un acceso directo «Nido Águila» en el menú Inicio (y en el escritorio si lo marcaste).
 

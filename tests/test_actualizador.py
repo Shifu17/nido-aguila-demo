@@ -59,6 +59,17 @@ def test_buscar_sin_novedad(datos):
     assert a.buscar("1.0.0", Red({a.API: json.dumps(datos).encode()})) is None
 
 
+def test_buscar_acepta_el_nombre_anterior_del_repositorio():
+    """Las descargas pueden venir con el nombre que tuvo el repositorio (nido-aguila-demo)."""
+    red = Red({a.API: json.dumps(release(base=a.DESCARGAS_ANTES + "v1.1.0/")).encode()})
+    n = a.buscar("1.0.0", red)
+    assert n is not None and n.url_instalador.startswith(a.DESCARGAS_ANTES)
+
+
+def test_api_por_numero_de_repositorio():
+    assert a.API.startswith("https://api.github.com/repositories/") and "nido-aguila" not in a.API
+
+
 def test_buscar_rechaza_descargas_de_otro_lado():
     red = Red({a.API: json.dumps(release(base="https://ejemplo.com/")).encode()})
     with pytest.raises(a.ErrorActualizacion, match="no viene del repositorio"):
